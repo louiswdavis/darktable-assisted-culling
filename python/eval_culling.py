@@ -264,8 +264,8 @@ def frame_of(row: dict, sharp_mode: str) -> dict:
     if "score" in row:  # what a --suggest replay needs
         frame.update({"score": float(row["score"] or 0.0),
                       "flags": tuple(f for f in (row.get("flags") or "").split(";") if f),
-                      "of": int(row.get("of") or 0), "eligible": reason not in ("Not shortlisted", "No vehicle"),
-                      "no_vehicle": reason == "No vehicle",
+                      "of": int(row.get("of") or 0), "eligible": reason not in ("Not shortlisted", "No subject", "No vehicle"),
+                      "no_vehicle": reason in ("No subject", "No vehicle"),  # "No vehicle": reports from before the rename
                       "masked": "Scored|Masked" in tags})
     return frame
 

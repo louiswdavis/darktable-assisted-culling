@@ -1005,6 +1005,12 @@ check("genre wildlife: the detector looks for animals and the vehicle-only argum
     string.format("%s %s %s", wildlife_argv:match("%-%-subject (%S+)"), wildlife_argv:find("--keep-angles", 1, true) ~= nil, wildlife_argv:find("--car-boxes", 1, true) ~= nil),
     "animal false false")
 if not had_detector then os.remove(genre_detector) end
+if not had_detector then
+    jpeg1.rating, jpeg2.rating = 0, 0
+    click("Cull Selection", { jpeg1, jpeg2 })
+    check("genre wildlife, no detector file: To check says the frames were scored on the centre third",
+        verify_row("No detector file in the plugin's models folder")[1].text ~= nil, true)
+end
 pick(genre_combo, 5) -- sport
 check("genre sport: the technique is read from EXIF and blank frames are rejected at 95%",
     string.format("%s %s", sport_argv:find("--no-exif-technique", 1, true) ~= nil, sport_argv:match("%-%-blank%-share (%S+)")), "false 0.95")

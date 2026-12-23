@@ -444,9 +444,9 @@ M.TAG_TOGGLES = {
     { key = "eyes_closed", label = "Eyes Closed", kind = "output", writes = { "Eyes Closed" },
       when = "Face & eyes sharpness only: a face big enough to judge shows no open eyes. Dark sunglasses trigger it too." },
     { key = "cut_off", label = "Cut Off", kind = "output", writes = { "Cut Off" },
-      when = "Motorsport sharpness with a vehicle detector only: the car touches the frame edge it is driving towards, or runs well past another edge. Not when every frame of the burst is cut off, or the car fills most of the frame." },
+      when = "Subject & motion sharpness with a detector only: the subject touches the frame edge it is moving towards, or runs well past another edge. Not when every frame of the burst is cut off, or the subject fills most of the frame." },
     { key = "blocked", label = "Blocked", kind = "output", writes = { "Blocked" },
-      when = "Motorsport sharpness with a vehicle detector only: a nearer vehicle covers over a quarter of the car. Not when every frame of the burst is blocked." },
+      when = "Subject & motion sharpness with a detector only: a nearer one of the same kind (vehicle, person or animal) covers over a quarter of the subject. Not when every frame of the burst is blocked." },
     { key = "blank", label = "Blank", kind = "output", writes = { "Blank" },
       when = "Nearly the whole frame is one flat colour (lens cap, black barrier, blown sky, fog), judged by the blank frames setting. Always rejected, even when every frame of the burst is blank." },
     { key = "subject_guessed", label = "Subject guessed", kind = "check", writes = { "Subject|Vehicle|Guessed", "Subject|Person|Guessed", "Subject|Animal|Guessed" },
@@ -454,14 +454,14 @@ M.TAG_TOGGLES = {
     { key = "subject", label = "Subject", kind = "diag", writes = { "Subject|Vehicle|Detected", "Subject|Person|Detected", "Subject|Animal|Detected" },
       when = "Subject tracking (SAM) only. Detected: the detector found the vehicle, person or animal (the Subject setting) SAM was pointed at." },
     { key = "technique", label = "Technique", kind = "diag", writes = { "Technique|Panning", "Technique|Shallow DoF", "Technique|Motion Blur", "Technique|Missed Pan", "Technique|Zoom Burst", "Technique|Creative Burst" },
-      when = "Sport and custom genres only: the burst's EXIF switched its sharpness mode, panning at 1/125 s or slower, shallow DoF at f/4 or wider. Motorsport mode tags each frame instead: Panning (car sharp, background streaked), Motion Blur (whole frame blurred in one line), Missed Pan (car blurred across the pan), Zoom Burst (streaks run out from the frame centre). Creative Burst: most of the burst is zoom bursts or motion blur at 1/8 s or slower, so none of it is rejected as cut off or far behind." },
+      when = "Sport and custom genres only: the burst's EXIF switched its sharpness mode, panning at 1/125 s or slower, shallow DoF at f/4 or wider. Subject & motion sharpness tags each frame instead: Panning (subject sharp, background streaked), Motion Blur (whole frame blurred in one line), Missed Pan (car blurred across the pan), Zoom Burst (streaks run out from the frame centre). Creative Burst: most of the burst is zoom bursts or motion blur at 1/8 s or slower, so none of it is rejected as cut off or far behind." },
     { key = "scored", label = "Scored", kind = "diag", writes = { "Scored|Masked", "Scored|Subject bias" },
       when = "Subject tracking (SAM) only. Masked: the burst was ranked on SAM masks. Subject bias: a shortlisted frame got no mask, so the burst fell back." },
     { key = "why", label = "Why", kind = "diag",
       writes = { "Why|Keeper", "Why|Keeper by margin", "Why|Outranked", "Why|Graded", "Why|Not shortlisted",
-          "Why|No vehicle", "Why|Close call", "Why|Blank", "Why|Spread", "Why|Number clearer", "Why|Subject clearer",
+          "Why|No subject", "Why|Close call", "Why|Blank", "Why|Spread", "Why|Number clearer", "Why|Subject clearer",
           "Why|Other angle", "Why|Motion look", "Why|Far behind", "Why|Not a first pick" },
-      when = "Every scored frame, saying how it was decided. Keeper: kept by rank. Keeper by margin: kept by the keeper margin. Outranked: lost to a sharper frame. Far behind: lost and scored under 30% of its burst's best (times star strictness), so it is rejected (at most rejects per burst, worst first). Graded: lost and rated by burst. Not shortlisted: subject tracking (SAM) left it out of the shortlist. No vehicle: the detector found no car, so the frame kept its rating (only with \"Leave Frames with No Vehicle\" on). Blank: the frame is one flat colour, so it was rejected. Close call: the last keeper and the best frame that lost scored within 5% of each other; the keeper is still kept, but check both. Spread: kept as its stretch of the burst's best frame over a sharper frame elsewhere (only with \"Spread Keepers Over the Burst\" on). Number clearer: kept over the sharper frame of a close call because tagging read the car's number clearer in it (only with \"Break Close Calls on the Number Read\" on). Subject clearer: kept over the sharper frame of a close call because the sharpness judge scored its car clearer (only with \"Break Close Calls with the Sharpness Judge\" on). Other angle: the best frame of a view of the car the sharpest keeper does not show, kept one star below it (only with \"Keep the Other Angles\" on). Motion look: the burst's straightest motion blur with the car in view, kept as well as the sharp keepers (only with \"Keep a Motion-Blur Frame\" on). Not a first pick: left alone because it is not one of the run's first picks (only with first picks on). Filter on one to step through, say, every frame that lost to the margin." },
+      when = "Every scored frame, saying how it was decided. Keeper: kept by rank. Keeper by margin: kept by the keeper margin. Outranked: lost to a sharper frame. Far behind: lost and scored under 30% of its burst's best (times star strictness), so it is rejected (at most rejects per burst, worst first). Graded: lost and rated by burst. Not shortlisted: subject tracking (SAM) left it out of the shortlist. No subject: the detector found no vehicle, person or animal (the Subject setting), so the frame kept its rating (only with \"Leave Frames with No Subject\" on). Blank: the frame is one flat colour, so it was rejected. Close call: the last keeper and the best frame that lost scored within 5% of each other; the keeper is still kept, but check both. Spread: kept as its stretch of the burst's best frame over a sharper frame elsewhere (only with \"Spread Keepers Over the Burst\" on). Number clearer: kept over the sharper frame of a close call because tagging read the car's number clearer in it (only with \"Break Close Calls on the Number Read\" on). Subject clearer: kept over the sharper frame of a close call because the sharpness judge scored its car clearer (only with \"Break Close Calls with the Sharpness Judge\" on). Other angle: the best frame of a view of the vehicle the sharpest keeper does not show, kept one star below it (only with \"Keep the Other Angles\" on). Motion look: the burst's straightest motion blur with the subject in view, kept as well as the sharp keepers (only with \"Keep a Motion-Blur Frame\" on). Not a first pick: left alone because it is not one of the run's first picks (only with first picks on). Filter on one to step through, say, every frame that lost to the margin." },
 }
 
 -- Headings of the tags-written page, in order; each TAG_TOGGLES row's `kind` is one of these.
@@ -1330,6 +1330,9 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
             if detector ~= "" then
                 local det = detector_argv(detector, settings)
                 table.move(det, 1, #det, #argv + 1, argv)
+            else
+                alerts.add("No detector file in the plugin's models folder: every frame was scored on the centre third of the frame, not on the "
+                    .. (settings.subject_kind or "vehicle") .. ". See Models in the README.")
             end
             if settings.sharp_judge then
                 local judge = plugin_root(sc_script) .. "/models/" .. JUDGE_FILE
@@ -1388,7 +1391,7 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
         for _, t in ipairs(M.TAG_TOGGLES) do tag_on[t.key] = tag_enabled(t.key) end
         local diag_off = M.diag_off(tag_on)
         -- rejected: a frame the scorer rejected (far behind its burst's best, or blank). A frame
-        -- left alone for no vehicle is neither.
+        -- left alone for no subject is neither.
         -- The rating and Keeper / Rejected are written here; every other tag change is queued
         -- in detail_queue and written after the end message.
         local rating_writes, all_writes, tag_tally = 0, 0, {}
@@ -1464,13 +1467,13 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
                 if stats.flagged[name] then stats.flagged[name] = stats.flagged[name] + 1 end
             end
             local diag = ";" .. parts[7] .. ";"
-            local rejected = not is_keeper and not diag:find(";Why|No vehicle;", 1, true)
+            local rejected = not is_keeper and not diag:find(";Why|No subject;", 1, true)
                 and (diag:find(";Why|Far behind;", 1, true) ~= nil
                     or diag:find(";Why|Blank;", 1, true) ~= nil)
             if rejected then stats.rejected = stats.rejected + 1 end
             local guessed = diag:find(";Subject|[^;|]+|Guessed;") ~= nil
             local close_call = diag:find(";Why|Close call;", 1, true) ~= nil
-            local no_vehicle = diag:find(";Why|No vehicle;", 1, true) ~= nil
+            local no_vehicle = diag:find(";Why|No subject;", 1, true) ~= nil
             if guessed then stats.guessed = stats.guessed + 1 end
             if diag:find(";Scored|Subject bias;", 1, true) then stats.subject_bias = stats.subject_bias + 1 end
             local want_rating = nil
@@ -2295,7 +2298,7 @@ local function install_panel()
         { _("universal absolute"), _("binary (keepers top)"), _("relative to selection") })
 
     local sharp_combo = choice_combo("sharp_mode", _("Sharpness"),
-        _("How sharpness is measured.\ncenter crop: the middle half of the frame only.\nedge-to-edge: scores the softest areas of the frame (ignoring plain sky), so a soft corner costs a frame.\nabsolute peak 1%: the sharpest 1% of edges anywhere in the frame, for a small sharp subject (macro).\nface & eyes: falls back to subject bias when no face is found; tags a frame Eyes Closed (one star lower) when a clear face shows no open eyes.\nsubject bias: a 3×3 grid weighted toward the centre, for a subject roughly mid-frame.\nsubject tracking (SAM): outlines the subject with darktable's AI mask model before scoring; slower than the rest, since each burst's top few frames go through the model.\nsubject & motion: finds the subject (a car, or a person or animal by the Subject setting), scores it at full resolution so overcast light isn't punished, and reads each frame's motion. Good pans score higher (Panning), a whole frame blurred in one straight line is kept with its burst (Motion Blur), a car blurred across the pan scores lower (Missed Pan), streaks running out from the frame centre read as Zoom Burst."),
+        _("How sharpness is measured.\ncenter crop: the middle half of the frame only.\nedge-to-edge: scores the softest areas of the frame (ignoring plain sky), so a soft corner costs a frame.\nabsolute peak 1%: the sharpest 1% of edges anywhere in the frame, for a small sharp subject (macro).\nface & eyes: falls back to subject bias when no face is found; tags a frame Eyes Closed (one star lower) when a clear face shows no open eyes.\nsubject bias: a 3×3 grid weighted toward the centre, for a subject roughly mid-frame.\nsubject tracking (SAM): outlines the subject with darktable's AI mask model before scoring; slower than the rest, since each burst's top few frames go through the model.\nsubject & motion: finds the subject (a car, or a person or animal by the Subject setting), scores it at full resolution so overcast light isn't punished, and reads each frame's motion. Good pans score higher (Panning), a whole frame blurred in one straight line is kept with its burst (Motion Blur), a subject blurred across the pan scores lower (Missed Pan), streaks running out from the frame centre read as Zoom Burst."),
         { _("center crop"), _("edge-to-edge uniformity"), _("absolute peak 1%"), _("face & eyes (OpenCV)"), _("subject bias (center-weighted)"), _("subject tracking (SAM)"), _("subject & motion (motorsport, wildlife)") })
 
     local subject_combo = choice_combo("subject_kind", _("Subject"),
@@ -2408,7 +2411,7 @@ local function install_panel()
     local vehicles_label = new_widget("section_label") { label = _("Subject Detector") }
     option_checks[#option_checks + 1] = vehicles_label
     option_checks[#option_checks + 1] = check("no_vehicle_leave", _("Leave Frames with No Subject"),
-        _("Subject & motion and subject tracking (SAM) sharpness only, when the detector is installed. A frame where it finds no subject (a vehicle, person or animal, by the Subject setting) is never a keeper, keeps its rating and gets Why|No vehicle (the tag keeps that name for every subject), instead of being scored on the centre of the frame. A burst with no subject in any frame is left alone.\nDefault: off. Turn on once you've checked a run's No vehicle frames really are empty."))
+        _("Subject & motion and subject tracking (SAM) sharpness only, when the detector is installed. A frame where it finds no subject (a vehicle, person or animal, by the Subject setting) is never a keeper, keeps its rating and gets Why|No subject, instead of being scored on the centre of the frame. A burst with no subject in any frame is left alone.\nDefault: off. Turn on once you've checked a run's No subject frames really are empty."))
     option_checks[#option_checks + 1] = check("car_boxes_only", _("Only Car Boxes (From Tagging)"),
         _("Motorsport and subject tracking (SAM) sharpness only, when the vehicle detector is installed. Once Assisted Tagging has run on these images with its car check, sharpness is judged only on the boxes it kept as cars, so a marshal, shed or railing box is never the subject. A frame whose boxes it all dropped counts as no vehicle. Images tagging hasn't run on, or that changed since, use every detector box.\nDefault: on. Turn off to judge every detector box."))
 
@@ -2609,7 +2612,7 @@ local function install_panel()
           check("keep_angles", _("Keep the Other Angles"),
               _("When a burst shows the car from more than one side (the detector's box changes shape by 1.3 times or more), also keeps the best frame of each other view that scores at least 70% of the burst's best, one star below the sharpest keeper. A frame with the car cut off by the frame edge never keeps while the burst has a frame showing the whole car. The frame kept this way gets Why|Other angle. Needs the detector (motorsport sharpness).\nDefault: on.")),
           check("motion_look", _("Keep a Motion-Blur Frame"),
-              _("Also keeps the one frame per burst whose blur runs most nearly in a single straight line (straightness 0.75 or more) with the car in view and not cut off, on top of the sharp keepers and never in place of one. Blurred objects in front of the car do not rule it out. Rated by how straight the blur is: 3 stars from 0.75, 4 from 0.80, 5 from 0.85. The frame kept this way gets Why|Motion look. Needs the detector (motorsport sharpness).\nDefault: on.")),
+              _("Also keeps the one frame per burst whose blur runs most nearly in a single straight line (straightness 0.75 or more) with the subject in view and not cut off, on top of the sharp keepers and never in place of one. Blurred objects in front of the car do not rule it out. Rated by how straight the blur is: 3 stars from 0.75, 4 from 0.80, 5 from 0.85. The frame kept this way gets Why|Motion look. Needs the detector (motorsport sharpness).\nDefault: on.")),
           close_calls_label,
           check("number_reads", _("Break Close Calls on the Number Read"),
               _("In a close call (the last keeper and the best frame that lost score within 5%), keeps the frame where tagging read the car's number clearly: both frames must read the same number and the dropped one read it at least 0.10 more confidently. Reads come from tagging's last run on this collection (its boxes.json); frames changed since, or missing from it, keep the sharpness ranking. The frame kept this way gets Why|Number clearer.\nDefault: off. Unproven: compare a run with it on and off against your picks (eval_culling.py) before relying on it.")),

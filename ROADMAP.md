@@ -253,3 +253,22 @@ From the audits:
 - **N2 (built):** the Lua report lookup and `eval_culling.py` match frames by folder + file stem
 - **P2 (built):** a frame stage A or stage C couldn't decode gets its own report row ("left alone: couldn't read the file (…)", rank and score blank); `eval_culling.py` skips those rows
 - **Tag rename parity:** culling's tag rename should go through `plugin_common.lua` like the others
+
+## Other genres
+
+From the 2026-12-23 desk test in grouping's [GENRE-FLOWS.md](../darktable-assisted-grouping/GENRE-FLOWS.md): each non-motorsport genre walked through the three plugins from the docs and code, three rounds. Own ideas, not researched or run on real shoots. The ideas for all three plugins (`X1` to `X5`) are in grouping's ROADMAP. Built the same day: the Genre list decides which options show, the Subject setting (vehicles, people, animals), genre starting values, and a To check line when subject & motion runs with no detector file.
+
+Order: genres unblocked, then effort.
+
+- **C1 Singles get a technical check, not a rank.** A frame with no group is ranked against the whole selection, so a foliage scene competes with a rock scene and a deliberately blurred street frame ranks last. For ungrouped frames, write pass or fail with a reason (blank, badly blurred, clipped) and no star ladder. Related: "Score-only mode" and "A needs review state" above. Effort S to M.
+- **C2 A whole-frame judge for close calls.** The sharpness judge (HyperIQA) scores the car crop and runs only in subject & motion. For landscape the sharpest frame of a scene is often not the best one; run the same judge on the whole frame for close calls in the other sharpness modes. Effort S to M; the model's taste on landscapes is untested.
+- **C3 Long exposures.** Edge-to-edge scores the softest textured areas, so water or cloud smoothed by a slow shutter may count against the frame. To check on a real long exposure first. If so: at 0.5 s or slower, score only the areas that stay sharp. Effort M.
+- **C4 Exposure flags from the RAW.** Flags are read from a RAW's embedded preview, which clips before the RAW data does. For landscape, read the RAW histogram for the Overexposed and Underexposed flags. Costs a RAW decode per frame. Effort M.
+- **C5 More animals.** The detector's list is ten COCO kinds. Options, none tried: a detector file trained on a larger class list, an open-vocabulary detector, or falling back to subject tracking (SAM) from the guessed point when no listed animal is found. Each needs a check that it runs under cv2.dnn or onnxruntime and how often it boxes rocks and branches. Effort M to L.
+- **C6 Eye and face sharpness.** For animals, score the sharpest patch inside the box as well as the whole box, so a sharp eye beats a sharp flank. For people, use the face detector tagging already ships in place of OpenCV's cascade, and score the face. Effort M.
+- **C7 Pose variety.** "Keep the Other Angles" reads the box shape and is vehicles only. For animals and people, keep a second frame when its subject crop differs enough in look (the crop embeddings tagging computes) from the first keeper. Needs a threshold from real bursts. Effort M.
+- **C8 Everyone covered.** For events: after per-group keepers, check that each person tagging named has at least one keeper in the selection, and keep that person's best remaining frame when not. Needs a `people` collection. Effort M.
+- **C9 Group shots.** Eyes Closed is judged on one face. Count open eyes over every face in the frame and prefer the frame of a group where the most people have them open. Effort M, after C6.
+- **C10 Stack or run, for macro.** The macro genre keeps every frame. Tell a focus stack (the sharp area moves steadily through the group) from a handheld run at one focus (it does not), and pick one best frame for the run. Effort M.
+- **C11 Horizon tilt.** A flag for a visibly tilted horizon on landscape frames. Effort S to M; false alarms on hills are likely.
+- **C12 Genres fill in tick boxes too.** A genre fills in choices only. Exposure penalties off for night scenes and the cut-off penalty off for people need tick boxes filled in as well. Effort S.

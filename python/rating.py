@@ -368,7 +368,7 @@ def rate_burst(burst_sharpness: dict, burst_flags: dict, burst_size: int, settin
             stars_of[img_id], reason_of[img_id] = -1, "Blank"
             continue
         if img_id in no_vehicle:
-            stars_of[img_id], reason_of[img_id] = "leave", "No vehicle"
+            stars_of[img_id], reason_of[img_id] = "leave", "No subject"
             continue
         if not is_keeper:
             if img_id in far:

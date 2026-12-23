@@ -1410,7 +1410,7 @@ def emit_saliency_points(manifest, args, cache, detections):
 # The one "Why|<reason>" tag every scored frame gets in results column 7, saying how
 # it was decided. Kept to a handful: a tag per score bucket floods darktable's tag list.
 WHY_REASONS = ("Keeper", "Keeper by margin", "Outranked", "Graded", "Not shortlisted",
-               "No vehicle", "Close call", "Blank", "Spread", "Number clearer", "Subject clearer",
+               "No subject", "Close call", "Blank", "Spread", "Number clearer", "Subject clearer",
                "Other angle", "Motion look", "Far behind", "Not a first pick")
 
 
@@ -1425,7 +1425,7 @@ def process_burst_logic(burst_id, burst_sharpness, burst_flags, burst_size, args
     for 100 points (see relative_references); None means the group was too
     small for one and the burst takes universal tiers. mode is the burst's
     sharp mode (args.sharp_mode when not given) and picks its tier table. no_vehicle
-    frames are left alone with Why|No vehicle (rate_burst). reads ({id: {number: confidence}})
+    frames are left alone with Why|No subject (rate_burst). reads ({id: {number: confidence}})
     lets a clearer number read settle a close call, and judged ({id: judge score}) a clearer
     subject (rate_burst). views ({id: view index}, burst_views) lets another view of the car
     keep with --keep-angles, and motion_look ({id: blur straightness}) a straight blur with
@@ -1512,7 +1512,7 @@ def report_rows(manifest, result_rows, keepers_per_burst, direction_of=None, par
         for rank, (img_id, score, flags, _burst, keeper, stars, *rest) in enumerate(rows, 1):
             tags = rest[0] if rest else ""
             reason = next((t[4:] for t in tags.split(";") if t.startswith("Why|")), "")
-            why = ("left alone: no vehicle found" if reason == "No vehicle"
+            why = ("left alone: no subject found" if reason == "No subject"
                    else f"left alone: rank {rank} of {len(rows)}, not one of the run's first picks"
                    if reason == "Not a first pick"
                    else f"kept: rank {rank} of {len(rows)}, the best of its stretch of the burst" if reason == "Spread"
@@ -1771,7 +1771,7 @@ def score_manifest(manifest, args, cache, detections):
                                           no_vehicle=no_vehicle, reads=reads_of, judged=judged_of, views=views,
                                           motion_look=straightness_of, creative=creative)
             log(f"{note}, keepers {', '.join(keepers) or 'none'}"
-                + (f", {len(no_vehicle)} left alone (no vehicle)" if no_vehicle else ""))
+                + (f", {len(no_vehicle)} left alone (no {_subject})" if no_vehicle else ""))
         del burst_sharpness[burst_id]
         del burst_flags[burst_id]
         if completed_bursts % 25 == 0:
@@ -1982,7 +1982,7 @@ def score_manifest(manifest, args, cache, detections):
                                       no_vehicle=no_vehicle, reads=reads_of, judged=judged_of, views=views,
                                       motion_look=straightness_of, slope=slope, creative=creative)
         log(f"{note}, keepers {', '.join(keepers) or 'none'}"
-            + (f", {len(no_vehicle)} left alone (no vehicle)" if no_vehicle else ""))
+            + (f", {len(no_vehicle)} left alone (no {_subject})" if no_vehicle else ""))
     return direction_of, parts_of, judged_of, views_of, look_of, unread_of
 
 
@@ -2041,7 +2041,7 @@ if __name__ == "__main__":
                              f"{JUDGE_MIN_GAP:.0%}% higher (empty = off)")  # %%: argparse formats help
     parser.add_argument("--no-vehicle-leave", action="store_true",
                         help="A frame where the detector found no car (motion_aware, or sam_subject with a "
-                             "detector) is never a keeper and keeps its rating, tagged Why|No vehicle")
+                             "detector) is never a keeper and keeps its rating, tagged Why|No subject")
     parser.add_argument("--detector", default="",
                         help="object detector .onnx (YOLOX, D-FINE or RT-DETR) whose most prominent vehicle box "
                              "prompts SAM (--emit-saliency-points) or locates the car (motion_aware); "

@@ -113,6 +113,8 @@ Needs darktable 5.6+ with a SAM or SAM 2 mask model enabled and downloaded (pref
 
 #### Vehicle detector
 
+The same detector also finds people and animals when [Subject](#subject) says so; this section describes the vehicle case. With *subject & motion* sharpness and no detector file installed, every frame is scored on the centre third and the To check box says so.
+
 Guessing the subject point works on a bright livery but can pick a sponsor board or kerb instead. For motorsport, give SAM a box around the car: install a detector file ([Models](../README.md#4-models)) and, with the **plugins folder** preference set (or auto-detected), the best one in `models/` is used.
 
 On each shortlisted frame, the detector finds cars, motorcycles and trucks (race cars are often labelled as trucks). The most prominent one, scored by confidence × size, becomes SAM's prompt, so a car filling a third of the frame beats a small one in the background. A frame with no vehicle (a crowd shot, a pit board) uses the point guess.
@@ -138,7 +140,7 @@ The detector also boxes trucks, vans and parked cars, and the most prominent box
 - **people**: any person.
 - **animals**: birds, cats, dogs, horses, sheep, cows, elephants, bears, zebras and giraffes. An animal outside that list is not found; its frame is scored on the centre third (*subject & motion*) or the guessed point (SAM).
 
-The same detector file serves all three; each subject's boxes are cached apart, so switching re-detects once. Frames get `Subject|Vehicle|…`, `Subject|Person|…` or `Subject|Animal|…` tags to match. With people or animals, *Keep the Other Angles*, the number-read tie-break and *Only Car Boxes* are hidden and not used: they are built on car boxes and car numbers. *Leave Frames with No Subject* still tags `Why|No vehicle` whatever the subject.
+The same detector file serves all three; each subject's boxes are cached apart, so switching re-detects once. Frames get `Subject|Vehicle|…`, `Subject|Person|…` or `Subject|Animal|…` tags to match. With people or animals, *Keep the Other Angles*, the number-read tie-break and *Only Car Boxes* are hidden and not used: they are built on car boxes and car numbers.
 
 ### Exposure
 
@@ -200,7 +202,7 @@ Four headings: **Speed**, **Penalties (Each Lowers Stars by One)**, **Blank Fram
 - **Fast JPEG Decoding** (default on). Decodes JPEGs and raw previews at reduced size. Several times faster; scores shift slightly, which matters little since keepers are ranked within each burst. It speeds up the whole-frame checks only: with *motorsport* sharpness, each frame is still decoded once more at full size to cut the car, so that mode gains less.
 - **Blank Frames** (off, 99%, 97%, 95%, 90% one colour; default off, the landscape genre's value; the other genres fill in 95%). A frame at least this share one flat colour is tagged `Blank` and rejected. Off rates blank frames like any other.
 - ***Flag* lowers stars** (default on, one per flag). Off = that flag never costs stars; it's still tagged if its tag switch is on. See [Flags cost stars](usage.md#flags-cost-stars-never-the-keeper).
-- **Leave Frames with No Subject** (default off). *Motorsport* and *subject tracking (SAM)* sharpness with the [vehicle detector](#vehicle-detector) installed: a frame where it finds no car is never a keeper, keeps its rating and gets `Why|No vehicle`. A burst with no car in any frame is left alone.
+- **Leave Frames with No Subject** (default off). *Subject & motion* and *subject tracking (SAM)* sharpness with the [detector](#vehicle-detector) installed: a frame where it finds no subject (a vehicle, person or animal, by [Subject](#subject)) is never a keeper, keeps its rating and gets `Why|No subject`. A burst with no subject in any frame is left alone.
 - **Only Car Boxes (From Tagging)** (default on). In *motorsport* and *subject tracking (SAM)* sharpness with the [vehicle detector](#vehicle-detector) installed, sharpness and framing use only the detector boxes that the tagging plugin's last run kept as cars. See [Car boxes from tagging](#car-boxes-from-tagging).
 
 ### 4 Tags Written

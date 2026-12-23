@@ -289,8 +289,8 @@ def run_tests():
     check("why: a frame outside the shortlist", why_of(eligible={"a", "b"}),
           {"a": "Keeper", "b": "Outranked", "c": "Not shortlisted"})
     check("why: a no-vehicle frame is left alone, the next frame keeps", why_of(no_vehicle={"a"}),
-          {"a": "No vehicle", "b": "Keeper", "c": "Far behind"})
-    check("why: an all-no-vehicle burst is left alone", set(why_of(no_vehicle={"a", "b", "c"}).values()), {"No vehicle"})
+          {"a": "No subject", "b": "Keeper", "c": "Far behind"})
+    check("why: an all-no-vehicle burst is left alone", set(why_of(no_vehicle={"a", "b", "c"}).values()), {"No subject"})
 
     def far_of(**ns):
         """id -> (stars, Why reason) for the 9/6/1 burst: c is under 30% of the best."""
