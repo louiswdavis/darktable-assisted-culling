@@ -170,6 +170,16 @@ ok   reset, an image removed from the library: the others are at 0
 ok   reset: no Lua error
 ok   no job bar is closed twice
 ok   no widget is placed twice in the panel
+ok   genre custom: every option is shown
+ok   genre landscape: fills in edge-to-edge sharpness
+ok   genre landscape: vehicle options and their headings are hidden
+ok   genre landscape: eyes closed is hidden
+ok   genre landscape: an option every genre uses is never hidden
+ok   genre: changing a mode keeps the genre
+ok   genre landscape: the hidden number-read tie-break is not passed to the scorer
+ok   genre landscape, motorsport sharpness: the genre stays and the options it acts on are shown
+ok   genre portrait: eyes closed is shown, vehicle options are hidden
+ok   genre sport: vehicle options are shown
 ok   Run page: model runs only, main button first
 ok   Tools page: explain, then Undo
 all passed

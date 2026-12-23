@@ -238,7 +238,9 @@ end
 
 
 -- Panel choices as stored keys, in combobox order.
-local genre_opts = {"landscape", "portrait", "sport", "macro", "custom"}
+-- Genre order: scenery, then people (posed to candid), then action, then close-up; "custom"
+-- (every option) last. A new genre joins its group, never the end.
+local genre_opts = {"landscape", "portrait", "events", "street", "sport", "wildlife", "macro", "custom"}
 local rank_opts = {"universal", "binary", "relative"}
 local sharp_opts = {"center", "tiles_uniformity", "peak", "face_detect", "subject_focus", "sam_subject", "motion_aware"}
 local exp_opts = {"whole_frame", "subject_only", "strict", "none"}
@@ -263,22 +265,52 @@ M.CHOICES = { genre = genre_opts, rank_mode = rank_opts, sharp_mode = sharp_opts
     keep_mode = keep_opts, keep_margin = keep_margin_opts, non_keeper = nk_opts, reject_cap = reject_cap_opts,
     star_scale = star_scale_opts, blank_share = blank_share_opts, first_picks = first_picks_opts }
 
--- The four modes each genre fills in. "custom" has none.
+-- The four modes picking a genre fills in, as a starting point. "custom" fills in none.
 M.GENRE_MODES = {
     landscape = { rank_mode = "universal", sharp_mode = "tiles_uniformity", exp_mode = "strict", keep_mode = "single_best" },
     portrait = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "subject_only", keep_mode = "portrait_mode" },
+    events = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "whole_frame", keep_mode = "portrait_mode" },
+    street = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "whole_frame", keep_mode = "portrait_mode" },
     sport = { rank_mode = "universal", sharp_mode = "motion_aware", exp_mode = "whole_frame", keep_mode = "dynamic_burst" },
+    wildlife = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "subject_only", keep_mode = "dynamic_burst" },
     macro = { rank_mode = "universal", sharp_mode = "peak", exp_mode = "whole_frame", keep_mode = "keep_all" },
 }
 
--- True when s's four modes are the ones `genre` fills in.
-function M.genre_matches(genre, s)
-    local modes = M.GENRE_MODES[genre]
-    if not modes then return false end
-    for k, v in pairs(modes) do
-        if s[k] ~= v then return false end
+-- Options only some shoots use, by preset key: the genres that show the option and the
+-- sharpness modes that act on it. A key not listed here is always shown.
+-- Order: page order (M.PANEL_PAGES), so the table reads as the panel does.
+local VEHICLE_SHARPS = { "sam_subject", "motion_aware" }
+M.OPTION_FOR = {
+    keep_angles = { genres = { "sport" }, sharps = { "motion_aware" } },
+    motion_look = { genres = { "sport" }, sharps = { "motion_aware" } },
+    number_reads = { genres = { "sport" }, sharps = VEHICLE_SHARPS },
+    sharp_judge = { genres = { "sport" }, sharps = { "motion_aware" } },
+    penalise_eyes_closed = { genres = { "portrait", "events" }, sharps = { "face_detect" } },
+    penalise_cut_off = { genres = { "sport" }, sharps = { "motion_aware" } },
+    penalise_blocked = { genres = { "sport" }, sharps = { "motion_aware" } },
+    no_vehicle_leave = { genres = { "sport" }, sharps = VEHICLE_SHARPS },
+    car_boxes_only = { genres = { "sport" }, sharps = VEHICLE_SHARPS },
+    tag_eyes_closed = { genres = { "portrait", "events" }, sharps = { "face_detect" } },
+    tag_cut_off = { genres = { "sport" }, sharps = { "motion_aware" } },
+    tag_blocked = { genres = { "sport" }, sharps = { "motion_aware" } },
+    tag_subject_guessed = { genres = { "sport" }, sharps = { "sam_subject" } },
+    tag_subject = { genres = { "sport" }, sharps = { "sam_subject" } },
+    tag_scored = { genres = { "sport" }, sharps = { "sam_subject" } },
+}
+
+-- True when the panel shows option `key` for genre and sharp_mode: always for an unlisted key and
+-- for the "custom" genre, else when the genre lists it or the sharpness mode acts on it, so an
+-- option the run uses is never hidden.
+function M.option_shown(key, genre, sharp_mode)
+    local option = M.OPTION_FOR[key]
+    if not option or genre == "custom" then return true end
+    for _, g in ipairs(option.genres) do
+        if g == genre then return true end
     end
-    return true
+    for _, s in ipairs(option.sharps) do
+        if s == sharp_mode then return true end
+    end
+    return false
 end
 
 -- Tagging's boxes.json for its selected collection (its last run there): the car boxes its
@@ -1267,7 +1299,7 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
         if tonumber(settings.first_picks) then
             table.move({ "--first-picks", settings.first_picks }, 1, 2, #argv + 1, argv)
         end
-        if settings.number_reads then
+        if settings.number_reads and M.option_shown("number_reads", settings.genre, sharp_mode) then
             table.move({ "--number-reads", (M.car_boxes_path(dt.configuration.config_dir,
                 dt.preferences.read("assisted_tagging", "last_collection", "string"))) }, 1, 2, #argv + 1, argv)
         end
@@ -2191,6 +2223,7 @@ local function install_panel()
     -- and fire on every `selected` assignment, so each acts only when its value differs.
     local shown = M.preset_defaults(M.PRESET_SCHEMA)
     local combos = {}
+    local show_options -- set once the check buttons exist
 
     local function index_of(list, key)
         for i, v in ipairs(list) do
@@ -2203,6 +2236,7 @@ local function install_panel()
         shown[key] = value
         local i = index_of(M.CHOICES[key], value)
         if combos[key].selected ~= i then combos[key].selected = i end
+        if show_options and (key == "genre" or key == "sharp_mode") then show_options() end
     end
 
     local function on_choice(key)
@@ -2212,10 +2246,8 @@ local function install_panel()
             shown[key] = value
             if key == "genre" then
                 for k, v in pairs(M.GENRE_MODES[value] or {}) do show_choice(k, v) end
-            elseif M.GENRE_MODES[shown.genre] and M.GENRE_MODES[shown.genre][key]
-                and not M.genre_matches(shown.genre, shown) then
-                show_choice("genre", "custom")
             end
+            if key == "genre" or key == "sharp_mode" then show_options() end
             changed()
         end
     end
@@ -2233,8 +2265,8 @@ local function install_panel()
     end
 
     local genre_combo = choice_combo("genre", _("Genre"),
-        _("Fills in ranking mode, sharpness, exposure and keepers for a photography genre. Changing any of those four switches this to custom."),
-        { _("landscape"), _("portrait"), _("sport"), _("macro"), _("custom") })
+        _("What you are shooting. Picking a genre fills in ranking mode, sharpness, exposure and keepers as a starting point, and hides the options that genre never uses (vehicle options outside sport, eyes closed outside portrait and events). Changing those four afterwards keeps the genre. An option the picked sharpness mode acts on is shown whatever the genre.\ncustom: fills in nothing and shows every option."),
+        { _("landscape"), _("portrait"), _("events"), _("street"), _("sport"), _("wildlife"), _("macro"), _("custom (every option)") })
 
     local rank_combo = choice_combo("rank_mode", _("Ranking Mode"),
         _("universal: keepers get stars from fixed sharpness tiers.\nbinary: keepers get top stars; only flags lower them.\nrelative: tiers scale to this selection, so its sharpest frames get 5 stars.\nIn every mode, the rest follow the non-keepers setting."),
@@ -2296,7 +2328,7 @@ local function install_panel()
     for n in ipairs(GROUP_TAG_KEYS) do
         group_tag_entries[n] = new_widget("entry") {
             placeholder = string.format(_("tag node %d (blank = not used)"), n),
-            tooltip = _("A tag node whose children section the images, e.g. Rally|2026 (car numbers from Assisted Tagging) or Assisted Grouping|2026-01-01 12:00:00|Group. Each filled node cuts the groups further, in order: images with different children go to separate pools, each with its own keepers, and images without the tag stay together in their group. With native groups off, the first filled node forms the groups and images without its tag are judged alone. Type Assisted Grouping to use each image's own latest Assisted Grouping run.\nDefault: blank (not used)."),
+            tooltip = _("A tag node whose children section the images, e.g. Assisted Grouping|2026-01-01 12:00:00|Group, or Rally|2026 (car numbers from Assisted Tagging). Each filled node cuts the groups further, in order: images with different children go to separate pools, each with its own keepers, and images without the tag stay together in their group. With native groups off, the first filled node forms the groups and images without its tag are judged alone. Type Assisted Grouping to use each image's own latest Assisted Grouping run.\nDefault: blank (not used)."),
             text = "",
         }
     end
@@ -2343,23 +2375,28 @@ local function install_panel()
                 string.format(_("On: %s images get one star less. Off: they're still tagged %s (if it's on under tags written) but keep their rating.\nDefault: on. Turn off when the flag is the look you want, e.g. low-key or high-key for the exposure flags."), label, label))
         end
     end
-    option_checks[#option_checks + 1] = new_widget("section_label") { label = _("Blank Frames and Vehicles") }
+    option_checks[#option_checks + 1] = new_widget("section_label") { label = _("Blank Frames") }
     option_checks[#option_checks + 1] = choice_combo("blank_share", _("Blank Frames"),
         _("Rejects a frame when at least this share of it is one flat colour (lens cap, black barrier, blown sky, fog), and tags it Blank and Why|Blank. It is never a keeper, even when the whole burst is blank. A dark frame with lit headlights is not blank.\nDefault: 95%. Pick off to rate blank frames like any other."),
         { _("off"), _("99% one colour"), _("97% one colour"), _("95% one colour"), _("90% one colour") })
+    local vehicles_label = new_widget("section_label") { label = _("Vehicles") }
+    option_checks[#option_checks + 1] = vehicles_label
     option_checks[#option_checks + 1] = check("no_vehicle_leave", _("Leave Frames with No Vehicle"),
         _("Motorsport and subject tracking (SAM) sharpness only, when the vehicle detector is installed. A frame where it finds no car is never a keeper, keeps its rating and gets Why|No vehicle, instead of being scored on the centre of the frame. A burst with no car in any frame is left alone.\nDefault: off. Turn on for car shoots once you've checked a run's No vehicle frames really are empty."))
     option_checks[#option_checks + 1] = check("car_boxes_only", _("Only Car Boxes (From Tagging)"),
         _("Motorsport and subject tracking (SAM) sharpness only, when the vehicle detector is installed. Once Assisted Tagging has run on these images with its car check, sharpness is judged only on the boxes it kept as cars, so a marshal, shed or railing box is never the subject. A frame whose boxes it all dropped counts as no vehicle. Images tagging hasn't run on, or that changed since, use every detector box.\nDefault: on. Turn off to judge every detector box."))
 
     local tag_checks = {}
+    local tag_headings = {} -- { widget, keys }: a heading shows while one of its rows does
     local kind_labels, last_kind = {}, nil
     for _i, k in ipairs(M.TAG_KINDS) do kind_labels[k.kind] = k.label end
     for _i, t in ipairs(M.tag_rows_in_order()) do
         if t.kind ~= last_kind then
             tag_checks[#tag_checks + 1] = new_widget("section_label") { label = _(kind_labels[t.kind]) }
+            tag_headings[#tag_headings + 1] = { widget = tag_checks[#tag_checks], keys = {} }
             last_kind = t.kind
         end
+        table.insert(tag_headings[#tag_headings].keys, "tag_" .. t.key)
         tag_checks[#tag_checks + 1] = check("tag_" .. t.key, t.label,
             string.format(_("Writes: %s\nWhen: %s\nOff: stops writing it and removes it from images on the next run. Ratings and keeper picks are unchanged."),
                 "Assisted Culling|" .. table.concat(t.writes, ", Assisted Culling|"), _(t.when)))
@@ -2535,18 +2572,19 @@ local function install_panel()
         allow_store_new = true,
     })
 
+    local close_calls_label = new_widget("section_label") { label = _("Close Calls (Best Frame That Lost Within 5% of the Last Keeper)") }
     local page_widgets = {
         { new_widget("section_label") { label = _("How Frames Are Scored") },
           genre_combo, rank_combo, sharp_combo, exp_combo,
           new_widget("section_label") { label = _("Keepers per Burst") },
           keep_combo, keep_margin_combo,
           check("spread_keepers", _("Spread Keepers Over the Burst"),
-              _("Cuts each burst into as many equal stretches of capture order as keepers allowed and keeps the sharpest frame of each, so a car through a corner keeps its entry and exit, not three near-copies of one moment. A stretch whose best frame scores under 95% of the burst's best keeps nothing; the next-sharpest frame overall is kept instead. A keeper picked this way over a sharper frame gets Why|Spread. Needs more than one keeper allowed.\nDefault: off. Unproven: compare a run with it on and off against your picks (eval_culling.py) before relying on it.")),
+              _("Cuts each burst into as many equal stretches of capture order as keepers allowed and keeps the sharpest frame of each, so a subject moving through the frame keeps the start and end of its pass, not three near-copies of one moment. A stretch whose best frame scores under 95% of the burst's best keeps nothing; the next-sharpest frame overall is kept instead. A keeper picked this way over a sharper frame gets Why|Spread. Needs more than one keeper allowed.\nDefault: off. Unproven: compare a run with it on and off against your picks (eval_culling.py) before relying on it.")),
           check("keep_angles", _("Keep the Other Angles"),
               _("When a burst shows the car from more than one side (the detector's box changes shape by 1.3 times or more), also keeps the best frame of each other view that scores at least 70% of the burst's best, one star below the sharpest keeper. A frame with the car cut off by the frame edge never keeps while the burst has a frame showing the whole car. The frame kept this way gets Why|Other angle. Needs the detector (motorsport sharpness).\nDefault: on.")),
           check("motion_look", _("Keep a Motion-Blur Frame"),
               _("Also keeps the one frame per burst whose blur runs most nearly in a single straight line (straightness 0.75 or more) with the car in view and not cut off, on top of the sharp keepers and never in place of one. Blurred objects in front of the car do not rule it out. Rated by how straight the blur is: 3 stars from 0.75, 4 from 0.80, 5 from 0.85. The frame kept this way gets Why|Motion look. Needs the detector (motorsport sharpness).\nDefault: on.")),
-          new_widget("section_label") { label = _("Close Calls (Best Frame That Lost Within 5% of the Last Keeper)") },
+          close_calls_label,
           check("number_reads", _("Break Close Calls on the Number Read"),
               _("In a close call (the last keeper and the best frame that lost score within 5%), keeps the frame where tagging read the car's number clearly: both frames must read the same number and the dropped one read it at least 0.10 more confidently. Reads come from tagging's last run on this collection (its boxes.json); frames changed since, or missing from it, keep the sharpness ranking. The frame kept this way gets Why|Number clearer.\nDefault: off. Unproven: compare a run with it on and off against your picks (eval_culling.py) before relying on it.")),
           check("sharp_judge", _("Break Close Calls with the Sharpness Judge"),
@@ -2566,6 +2604,23 @@ local function install_panel()
           new_widget("section_label") { label = _("Undo") },
           clear_button, restore_button, reset_button },
     }
+    -- Shows each M.OPTION_FOR check button the genre or sharpness mode calls for and hides the
+    -- rest; a heading shows while one of its options does. Hidden options keep their values.
+    local headings = { { widget = close_calls_label, keys = { "number_reads", "sharp_judge" } },
+        { widget = vehicles_label, keys = { "no_vehicle_leave", "car_boxes_only" } }, table.unpack(tag_headings) }
+    show_options = function()
+        for key in pairs(M.OPTION_FOR) do
+            checks[key].visible = M.option_shown(key, shown.genre, shown.sharp_mode)
+        end
+        for _, heading in ipairs(headings) do
+            local any = false
+            for _, key in ipairs(heading.keys) do
+                any = any or M.option_shown(key, shown.genre, shown.sharp_mode)
+            end
+            heading.widget.visible = any
+        end
+    end
+    show_options()
     local pages = {}
     for i, page in ipairs(M.PANEL_PAGES) do
         pages[i] = { number = page.number, title = _(page.title), widgets = page_widgets[i] }

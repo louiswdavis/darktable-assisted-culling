@@ -199,9 +199,22 @@ ok   sharp modes: motorsport is offered
 ok   genre modes: sport uses motorsport sharpness
 ok   genre modes: portrait sharpness
 ok   genre modes: macro keepers
-ok   genre modes: landscape defaults match
-ok   genre modes: a changed mode no longer matches
-ok   genre modes: custom never matches
+ok   genre modes: the defaults are landscape's
+ok   option_shown: every listed option is a preset key
+ok   genres: in panel order, custom last
+ok   genres: each fills in four known modes
+ok   genre modes: wildlife
+ok   genre modes: street
+ok   genre modes: events
+ok   option_shown: landscape shows no genre option
+ok   option_shown: wildlife and street show no genre option
+ok   option_shown: events shows the eyes closed options
+ok   option_shown: macro shows no genre option
+ok   option_shown: portrait shows the eyes closed options
+ok   option_shown: sport shows the vehicle options
+ok   option_shown: custom shows every option
+ok   option_shown: a sharpness mode shows what it acts on, whatever the genre
+ok   option_shown: an unlisted option is always shown
 ok   preset schema: a label for a choice falls back
 ok   preset schema: car boxes from tagging default on
 ok   car_boxes_path: tagging's last-run boxes.json, backslashes folded

@@ -23,13 +23,28 @@ Page 1 has four headings: **How Frames Are Scored** (genre, ranking mode, sharpn
 
 ### Genre
 
-*landscape*, *portrait*, *sport* and *macro* set four of the options below in one click. *custom* is selected automatically the moment you change any of them by hand. Genres never change *Non-Keepers*. A [preset](#presets) saves the genre along with everything else.
+The genre says what you are shooting. It does two things:
+
+- **Fills in a starting point.** Picking any genre but *custom* sets four of the options below in one click. Changing any of them afterwards keeps the genre. Genres never change *Non-Keepers*.
+- **Decides which options are shown.** Options a genre never uses are hidden on every page, with their headings, and keep their values:
+
+| Options | Shown for genre | Also shown for sharpness |
+|---------|-----------------|--------------------------|
+| Keep the Other Angles, Keep a Motion-Blur Frame, Break Close Calls with the Sharpness Judge, Cut Off and Blocked (penalty and tag) | sport | motorsport |
+| Break Close Calls on the Number Read, Leave Frames with No Vehicle, Only Car Boxes (From Tagging) | sport | motorsport, subject tracking (SAM) |
+| Subject guessed, Subject and Scored tags | sport | subject tracking (SAM) |
+| Eyes Closed (penalty and tag) | portrait, events | face & eyes |
+
+An option the picked sharpness mode acts on is shown whatever the genre, so nothing a run uses is hidden. The number-read tie-break only runs while it is shown. *custom (every option)* fills in nothing and shows everything. A [preset](#presets) saves the genre along with everything else.
 
 | Genre | Ranking mode | Sharpness | Exposure | Keepers |
 |--------|--------------|-----------|----------|---------|
 | landscape | universal absolute | edge-to-edge uniformity | strict histogram | single best only |
 | portrait | universal absolute | face & eyes (OpenCV) | subject only (ignore sky) | portrait (1 or 2) |
+| events | universal absolute | face & eyes (OpenCV) | whole frame | portrait (1 or 2) |
+| street | universal absolute | subject bias (center-weighted) | whole frame | portrait (1 or 2) |
 | sport | universal absolute | motorsport (subject & motion) | whole frame | dynamic (1 to 5) |
+| wildlife | universal absolute | subject bias (center-weighted) | subject only (ignore sky) | dynamic (1 to 5) |
 | macro | universal absolute | absolute peak 1% | whole frame | keep all (focus stack) |
 
 *sport* uses *motorsport (subject & motion)*. It works without any model; with the [vehicle detector](#vehicle-detector) installed it scores the car itself instead of the centre third. Its scores sit on their own scale, so *relative to selection* ranking is the safer choice until the universal tiers are tuned on a real shoot.
@@ -161,7 +176,7 @@ Flags still cost a star each. **Star strictness** scales these steps too: strict
 
 ### 3 Penalties & Speed
 
-Three headings: **Speed**, **Penalties (Each Lowers Stars by One)**, **Blank Frames and Vehicles**.
+Four headings: **Speed**, **Penalties (Each Lowers Stars by One)**, **Blank Frames**, **Vehicles** (shown with the vehicle options, see [Genre](#genre)).
 
 - **Apply Ratings While Scoring** (default off). Applies results as they arrive instead of all at the end. Faster on big batches, but darktable's UI shares the CPU with the scorer; turn off if it lags. No effect with *First Picks* on.
 - **Fast JPEG Decoding** (default on). Decodes JPEGs and raw previews at reduced size. Several times faster; scores shift slightly, which matters little since keepers are ranked within each burst. It speeds up the whole-frame checks only: with *motorsport* sharpness, each frame is still decoded once more at full size to cut the car, so that mode gains less.

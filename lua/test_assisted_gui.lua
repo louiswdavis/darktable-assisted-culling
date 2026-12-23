@@ -942,6 +942,47 @@ local function walk_widgets(widget)
 end
 walk_widgets(panel)
 check("no widget is placed twice in the panel", table.concat(twice, ", "), "")
+-- Genre decides which options are shown ----------------------------------------------
+local genre_combo, keepers_combo = combo(panel, "Genre"), combo(panel, "Keepers")
+local function pick(combobox, index)
+    combobox.selected = index
+    combobox.changed_callback(combobox)
+end
+local function visible(kind, label)
+    return find_widget(panel, kind, label).visible
+end
+local function vehicle_options()
+    return string.format("%s %s %s %s %s", visible("check_button", "Keep the Other Angles"),
+        visible("check_button", "Leave Frames with No Vehicle"), visible("section_label", "Vehicles"),
+        visible("section_label", "Close Calls (Best Frame That Lost Within 5% of the Last Keeper)"),
+        visible("section_label", "Check by Hand"))
+end
+pick(genre_combo, 8) -- custom
+check("genre custom: every option is shown",
+    vehicle_options() .. " " .. tostring(visible("check_button", "Eyes Closed Lowers Stars")), "true true true true true true")
+pick(genre_combo, 1) -- landscape
+check("genre landscape: fills in edge-to-edge sharpness", sharp_combo.selected, 2)
+check("genre landscape: vehicle options and their headings are hidden", vehicle_options(), "false false false false false")
+check("genre landscape: eyes closed is hidden", visible("check_button", "Eyes Closed Lowers Stars"), false)
+check("genre landscape: an option every genre uses is never hidden", visible("check_button", "Spread Keepers Over the Burst"), nil)
+pick(keepers_combo, 3) -- dynamic (1 to 5)
+check("genre: changing a mode keeps the genre", genre_combo.selected, 1)
+set_argument_checks(true)
+jpeg1.rating, jpeg2.rating = 0, 0
+click("Cull Selection", { jpeg1, jpeg2 })
+check("genre landscape: the hidden number-read tie-break is not passed to the scorer",
+    table.concat(PYTHON.runs[1].argv, " "):find("--number-reads", 1, true), nil)
+set_argument_checks(false)
+pick(sharp_combo, 7) -- motorsport (subject & motion)
+check("genre landscape, motorsport sharpness: the genre stays and the options it acts on are shown",
+    genre_combo.selected .. " " .. vehicle_options(), "1 true true true true false")
+pick(genre_combo, 2) -- portrait
+check("genre portrait: eyes closed is shown, vehicle options are hidden",
+    tostring(visible("check_button", "Eyes Closed Lowers Stars")) .. " " .. vehicle_options(), "true false false false false false")
+pick(genre_combo, 5) -- sport
+check("genre sport: vehicle options are shown", vehicle_options(), "true true true true true")
+pick(genre_combo, 1)
+
 -- the box below the page button titled `title` (C.paged_sections: button, body, button, body…)
 local function page_body(widget, title)
     if type(widget) ~= "table" then return nil end

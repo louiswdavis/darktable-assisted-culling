@@ -452,10 +452,54 @@ check("sharp modes: motorsport is offered", has_motion, true)
 check("genre modes: sport uses motorsport sharpness", C.GENRE_MODES.sport.sharp_mode, "motion_aware")
 check("genre modes: portrait sharpness", C.GENRE_MODES.portrait.sharp_mode, "face_detect")
 check("genre modes: macro keepers", C.GENRE_MODES.macro.keep_mode, "keep_all")
-check("genre modes: landscape defaults match", C.genre_matches("landscape", cd), true)
-check("genre modes: a changed mode no longer matches",
-    C.genre_matches("landscape", { rank_mode = "binary", sharp_mode = "tiles_uniformity", exp_mode = "strict", keep_mode = "single_best" }), false)
-check("genre modes: custom never matches", C.genre_matches("custom", cd), false)
+check("genre modes: the defaults are landscape's", string.format("%s %s", cd.genre, cd.sharp_mode),
+    "landscape " .. C.GENRE_MODES.landscape.sharp_mode)
+-- which options each genre shows (C.OPTION_FOR), with the sharpness mode that genre fills in
+local function shown_for(genre, sharp_mode)
+    local keys = {}
+    for key in pairs(C.OPTION_FOR) do
+        if C.option_shown(key, genre, sharp_mode or C.GENRE_MODES[genre].sharp_mode) then keys[#keys + 1] = key end
+    end
+    table.sort(keys)
+    return table.concat(keys, " ")
+end
+local option_keys, schema_keys, unknown_options = {}, {}, {}
+for _, f in ipairs(C.PRESET_SCHEMA) do schema_keys[f.key] = true end
+for key in pairs(C.OPTION_FOR) do
+    option_keys[#option_keys + 1] = key
+    if not schema_keys[key] then unknown_options[#unknown_options + 1] = key end
+end
+table.sort(option_keys)
+check("option_shown: every listed option is a preset key", table.concat(unknown_options, " "), "")
+check("genres: in panel order, custom last", table.concat(C.CHOICES.genre, " "),
+    "landscape portrait events street sport wildlife macro custom")
+local unfilled = {}
+for _, genre in ipairs(C.CHOICES.genre) do
+    local modes = C.GENRE_MODES[genre] or {}
+    for _, key in ipairs({ "rank_mode", "sharp_mode", "exp_mode", "keep_mode" }) do
+        local known = false
+        for _, v in ipairs(C.CHOICES[key]) do known = known or v == modes[key] end
+        if genre ~= "custom" and not known then unfilled[#unfilled + 1] = genre .. "." .. key end
+    end
+end
+check("genres: each fills in four known modes", table.concat(unfilled, " "), "")
+check("genre modes: wildlife", string.format("%s %s %s", C.GENRE_MODES.wildlife.sharp_mode, C.GENRE_MODES.wildlife.exp_mode, C.GENRE_MODES.wildlife.keep_mode),
+    "subject_focus subject_only dynamic_burst")
+check("genre modes: street", string.format("%s %s %s", C.GENRE_MODES.street.sharp_mode, C.GENRE_MODES.street.exp_mode, C.GENRE_MODES.street.keep_mode),
+    "subject_focus whole_frame portrait_mode")
+check("genre modes: events", string.format("%s %s %s", C.GENRE_MODES.events.sharp_mode, C.GENRE_MODES.events.exp_mode, C.GENRE_MODES.events.keep_mode),
+    "face_detect whole_frame portrait_mode")
+check("option_shown: landscape shows no genre option", shown_for("landscape"), "")
+check("option_shown: wildlife and street show no genre option", shown_for("wildlife") .. shown_for("street"), "")
+check("option_shown: events shows the eyes closed options", shown_for("events"), "penalise_eyes_closed tag_eyes_closed")
+check("option_shown: macro shows no genre option", shown_for("macro"), "")
+check("option_shown: portrait shows the eyes closed options", shown_for("portrait"), "penalise_eyes_closed tag_eyes_closed")
+check("option_shown: sport shows the vehicle options",
+    shown_for("sport"), "car_boxes_only keep_angles motion_look no_vehicle_leave number_reads penalise_blocked penalise_cut_off sharp_judge tag_blocked tag_cut_off tag_scored tag_subject tag_subject_guessed")
+check("option_shown: custom shows every option", shown_for("custom", "center"), table.concat(option_keys, " "))
+check("option_shown: a sharpness mode shows what it acts on, whatever the genre",
+    shown_for("landscape", "sam_subject"), "car_boxes_only no_vehicle_leave number_reads tag_scored tag_subject tag_subject_guessed")
+check("option_shown: an unlisted option is always shown", C.option_shown("spread_keepers", "landscape", "center"), true)
 check("preset schema: a label for a choice falls back",
     C.preset_merge(C.PRESET_SCHEMA, { sharp_mode = "face & eyes (OpenCV)" }).sharp_mode, "tiles_uniformity")
 check("preset schema: car boxes from tagging default on", cd.car_boxes_only, true)
