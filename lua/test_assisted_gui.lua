@@ -371,7 +371,7 @@ local function find_widget(widget, kind, label)
     return nil
 end
 local function combo(widget, label) return find_widget(widget, "combobox", label) end
-local ARGUMENT_CHECKS = { "Leave Frames with No Vehicle", "Spread Keepers Over the Burst",
+local ARGUMENT_CHECKS = { "Leave Frames with No Subject", "Spread Keepers Over the Burst",
     "Break Close Calls on the Number Read", "Break Close Calls with the Sharpness Judge" }
 local function set_argument_checks(value)
     for _, label in ipairs(ARGUMENT_CHECKS) do
@@ -953,7 +953,7 @@ local function visible(kind, label)
 end
 local function vehicle_options()
     return string.format("%s %s %s %s %s", visible("check_button", "Keep the Other Angles"),
-        visible("check_button", "Leave Frames with No Vehicle"), visible("section_label", "Vehicles"),
+        visible("check_button", "Leave Frames with No Subject"), visible("section_label", "Subject Detector"),
         visible("section_label", "Close Calls (Best Frame That Lost Within 5% of the Last Keeper)"),
         visible("section_label", "Check by Hand"))
 end
@@ -984,9 +984,28 @@ check("genre portrait: eyes closed is shown, vehicle options are hidden",
     tostring(visible("check_button", "Eyes Closed Lowers Stars")) .. " " .. vehicle_options(), "true false false false false false")
 pick(genre_combo, 5) -- sport
 check("genre sport: vehicle options are shown", vehicle_options(), "true true true true true")
+local genre_detector = PLUGIN .. "/models/dfine_x_coco.onnx"
+local had_detector = os.rename(genre_detector, genre_detector)
+write_file(genre_detector, "")
 jpeg1.rating, jpeg2.rating = 0, 0
 click("Cull Selection", { jpeg1, jpeg2 })
 local sport_argv = table.concat(PYTHON.runs[1].argv, " ")
+check("genre sport: the detector looks for vehicles and the vehicle-only arguments are passed",
+    string.format("%s %s %s", sport_argv:match("%-%-subject (%S+)"), sport_argv:find("--keep-angles", 1, true) ~= nil, sport_argv:find("--car-boxes", 1, true) ~= nil),
+    "vehicle true true")
+pick(genre_combo, 6) -- wildlife
+check("genre wildlife: fills in subject & motion sharpness and animals", sharp_combo.selected .. " " .. combo(panel, "Subject").selected, "7 3")
+check("genre wildlife: the detector options show, the vehicle-only ones hide",
+    string.format("%s %s %s %s", combo(panel, "Subject").visible, visible("check_button", "Keep a Motion-Blur Frame"),
+        visible("check_button", "Keep the Other Angles"), visible("check_button", "Only Car Boxes (From Tagging)")), "true true false false")
+jpeg1.rating, jpeg2.rating = 0, 0
+click("Cull Selection", { jpeg1, jpeg2 })
+local wildlife_argv = table.concat(PYTHON.runs[1].argv, " ")
+check("genre wildlife: the detector looks for animals and the vehicle-only arguments are left out",
+    string.format("%s %s %s", wildlife_argv:match("%-%-subject (%S+)"), wildlife_argv:find("--keep-angles", 1, true) ~= nil, wildlife_argv:find("--car-boxes", 1, true) ~= nil),
+    "animal false false")
+if not had_detector then os.remove(genre_detector) end
+pick(genre_combo, 5) -- sport
 check("genre sport: the technique is read from EXIF and blank frames are rejected at 95%",
     string.format("%s %s", sport_argv:find("--no-exif-technique", 1, true) ~= nil, sport_argv:match("%-%-blank%-share (%S+)")), "false 0.95")
 pick(genre_combo, 1)

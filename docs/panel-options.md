@@ -25,32 +25,37 @@ Page 1 has four headings: **How Frames Are Scored** (genre, ranking mode, sharpn
 
 The genre says what you are shooting. It does two things:
 
-- **Fills in a starting point.** Picking any genre but *custom* sets the four options below and *Blank Frames* in one click. Changing any of them afterwards keeps the genre. Genres never change *Non-Keepers*.
+- **Fills in a starting point.** Picking any genre but *custom* sets the four options below, *Subject* and *Blank Frames* in one click. Changing any of them afterwards keeps the genre. Genres never change *Non-Keepers*.
 - **Decides whether shutter and aperture switch the sharpness mode.** Only *sport* and *custom* read a technique from EXIF, see [Shooting intent from EXIF](#shooting-intent-from-exif). In the other genres a slow shutter is a tripod or low light and a wide aperture is a night sky, so every burst is scored in the sharpness mode you picked.
 - **Decides which options are shown.** Options a genre never uses are hidden on every page, with their headings, and keep their values:
 
 | Options | Shown for genre | Also shown for sharpness |
 |---------|-----------------|--------------------------|
-| Keep the Other Angles, Keep a Motion-Blur Frame, Break Close Calls with the Sharpness Judge, Cut Off and Blocked (penalty and tag) | sport | motorsport |
-| Break Close Calls on the Number Read, Leave Frames with No Vehicle, Only Car Boxes (From Tagging) | sport | motorsport, subject tracking (SAM) |
+| Subject | none | subject & motion, subject tracking (SAM) |
+| Keep the Other Angles (vehicles only) | sport | subject & motion |
+| Keep a Motion-Blur Frame, Break Close Calls with the Sharpness Judge, Cut Off and Blocked (penalty and tag) | sport | subject & motion |
+| Break Close Calls on the Number Read, Only Car Boxes (From Tagging) (both vehicles only) | sport | subject & motion, subject tracking (SAM) |
+| Leave Frames with No Subject | sport | subject & motion, subject tracking (SAM) |
 | Subject guessed, Subject and Scored tags | sport | subject tracking (SAM) |
 | Eyes Closed (penalty and tag) | portrait, events | face & eyes |
 
 An option the picked sharpness mode acts on is shown whatever the genre, so nothing a run uses is hidden. The number-read tie-break only runs while it is shown. *custom (every option)* fills in nothing and shows everything. A [preset](#presets) saves the genre along with everything else.
 
-| Genre | Ranking mode | Sharpness | Exposure | Keepers | Blank frames |
-|--------|--------------|-----------|----------|---------|--------------|
-| landscape | relative to selection | edge-to-edge uniformity | strict histogram | single best only | off |
-| portrait | universal absolute | face & eyes (OpenCV) | subject only (ignore sky) | portrait (1 or 2) | 95% |
-| events | universal absolute | face & eyes (OpenCV) | whole frame | portrait (1 or 2) | 95% |
-| street | universal absolute | subject bias (center-weighted) | whole frame | portrait (1 or 2) | 95% |
-| sport | universal absolute | motorsport (subject & motion) | whole frame | dynamic (1 to 5) | 95% |
-| wildlife | universal absolute | subject bias (center-weighted) | subject only (ignore sky) | dynamic (1 to 5) | 95% |
-| macro | relative to selection | absolute peak 1% | whole frame | keep all (focus stack) | 95% |
+| Genre | Ranking mode | Sharpness | Subject | Exposure | Keepers | Blank frames |
+|--------|--------------|-----------|---------|----------|---------|--------------|
+| landscape | relative to selection | edge-to-edge uniformity | vehicles (unused) | strict histogram | single best only | off |
+| portrait | universal absolute | face & eyes (OpenCV) | people | subject only (ignore sky) | portrait (1 or 2) | 95% |
+| events | universal absolute | face & eyes (OpenCV) | people | whole frame | portrait (1 or 2) | 95% |
+| street | universal absolute | subject bias (center-weighted) | people | whole frame | portrait (1 or 2) | 95% |
+| sport | universal absolute | subject & motion (motorsport, wildlife) | vehicles | whole frame | dynamic (1 to 5) | 95% |
+| wildlife | relative to selection | subject & motion (motorsport, wildlife) | animals | subject only (ignore sky) | dynamic (1 to 5) | 95% |
+| macro | relative to selection | absolute peak 1% | vehicles (unused) | whole frame | keep all (focus stack) | 95% |
+
+*wildlife* ranks relative to the selection because the universal star steps of *subject & motion* were set on cars.
 
 *landscape* and *macro* rank relative to the selection because the universal star steps of their sharpness modes are first guesses, not measured on real shoots. *landscape* leaves blank frames alone: fog, snow and night sky are nearly one colour on purpose.
 
-*sport* uses *motorsport (subject & motion)*. It works without any model; with the [vehicle detector](#vehicle-detector) installed it scores the car itself instead of the centre third. Its scores sit on their own scale, so *relative to selection* ranking is the safer choice until the universal tiers are tuned on a real shoot.
+*sport* uses *subject & motion (motorsport, wildlife)*. It works without any model; with the [vehicle detector](#vehicle-detector) installed it scores the car itself instead of the centre third. Its scores sit on their own scale, so *relative to selection* ranking is the safer choice until the universal tiers are tuned on a real shoot.
 
 ### Ranking mode
 
@@ -72,7 +77,7 @@ How each frame's focus is measured. Every mode except *motorsport* scores a copy
 - *face & eyes (OpenCV)*: detects the largest face with OpenCV's Haar cascades and scores sharpness over the eyes if found, the whole face box otherwise. Falls back to *subject bias* when no face is detected. Eyes are searched in the upper face, retrying with the glasses-aware cascade; a face at least 120 px wide with no eyes found is tagged *Eyes Closed*. Needs OpenCV 4.x: OpenCV 5 removed the Haar detector, and the scorer stops with an install hint if it finds 5.
 - *subject bias (center-weighted)*: a 3×3 grid scored on its sharpest patch, with the center patches counting more, on the assumption the subject is mid-frame. A classical heuristic, not AI.
 - *subject tracking (SAM)*: masks the subject with darktable's own AI mask model and scores sharpness only inside the mask. See below.
-- *motorsport (subject & motion)*: built for rally and track shoots in any light and at any shutter speed. See below.
+- *subject & motion (motorsport, wildlife)*: built for rally and track shoots in any light and at any shutter speed. See below.
 
 #### Motorsport (subject & motion)
 
@@ -124,6 +129,16 @@ The detector also boxes trucks, vans and parked cars, and the most prominent box
 - A frame edited (its file modified) after that tagging run, or one tagging failed on, uses every box too. The log counts these.
 - A people tagging run writes no car boxes, so it is ignored.
 - The log line `car boxes: …` says where the boxes came from, how many frames were checked and how many boxes were dropped.
+
+### Subject
+
+*vehicles* (default), *people* or *animals*: what the [detector](#vehicle-detector) looks for in *subject & motion* and *subject tracking (SAM)* sharpness. The most prominent one found (confidence × size) is the subject that is scored. The option is hidden in the other sharpness modes, which use no detector.
+
+- **vehicles**: cars, motorcycles and trucks.
+- **people**: any person.
+- **animals**: birds, cats, dogs, horses, sheep, cows, elephants, bears, zebras and giraffes. An animal outside that list is not found; its frame is scored on the centre third (*subject & motion*) or the guessed point (SAM).
+
+The same detector file serves all three; each subject's boxes are cached apart, so switching re-detects once. Frames get `Subject|Vehicle|…`, `Subject|Person|…` or `Subject|Animal|…` tags to match. With people or animals, *Keep the Other Angles*, the number-read tie-break and *Only Car Boxes* are hidden and not used: they are built on car boxes and car numbers. *Leave Frames with No Subject* still tags `Why|No vehicle` whatever the subject.
 
 ### Exposure
 
@@ -179,13 +194,13 @@ Flags still cost a star each. **Star strictness** scales these steps too: strict
 
 ### 3 Penalties & Speed
 
-Four headings: **Speed**, **Penalties (Each Lowers Stars by One)**, **Blank Frames**, **Vehicles** (shown with the vehicle options, see [Genre](#genre)).
+Four headings: **Speed**, **Penalties (Each Lowers Stars by One)**, **Blank Frames**, **Subject Detector** (shown with the detector options, see [Genre](#genre)).
 
 - **Apply Ratings While Scoring** (default off). Applies results as they arrive instead of all at the end. Faster on big batches, but darktable's UI shares the CPU with the scorer; turn off if it lags. No effect with *First Picks* on.
 - **Fast JPEG Decoding** (default on). Decodes JPEGs and raw previews at reduced size. Several times faster; scores shift slightly, which matters little since keepers are ranked within each burst. It speeds up the whole-frame checks only: with *motorsport* sharpness, each frame is still decoded once more at full size to cut the car, so that mode gains less.
 - **Blank Frames** (off, 99%, 97%, 95%, 90% one colour; default off, the landscape genre's value; the other genres fill in 95%). A frame at least this share one flat colour is tagged `Blank` and rejected. Off rates blank frames like any other.
 - ***Flag* lowers stars** (default on, one per flag). Off = that flag never costs stars; it's still tagged if its tag switch is on. See [Flags cost stars](usage.md#flags-cost-stars-never-the-keeper).
-- **Leave Frames with No Vehicle** (default off). *Motorsport* and *subject tracking (SAM)* sharpness with the [vehicle detector](#vehicle-detector) installed: a frame where it finds no car is never a keeper, keeps its rating and gets `Why|No vehicle`. A burst with no car in any frame is left alone.
+- **Leave Frames with No Subject** (default off). *Motorsport* and *subject tracking (SAM)* sharpness with the [vehicle detector](#vehicle-detector) installed: a frame where it finds no car is never a keeper, keeps its rating and gets `Why|No vehicle`. A burst with no car in any frame is left alone.
 - **Only Car Boxes (From Tagging)** (default on). In *motorsport* and *subject tracking (SAM)* sharpness with the [vehicle detector](#vehicle-detector) installed, sharpness and framing use only the detector boxes that the tagging plugin's last run kept as cars. See [Car boxes from tagging](#car-boxes-from-tagging).
 
 ### 4 Tags Written

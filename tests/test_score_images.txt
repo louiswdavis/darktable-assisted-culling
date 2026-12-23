@@ -207,6 +207,9 @@ ok   judge: the car crop gives another score than the centre third, still with n
 ok   detector id: a rerun judges from the stored boxes to the same scores
 ok   detector id: the rerun never loads the model in the parent
 ok   detector id: a touched model file is read again and keeps its id, so the scores stay cached
+ok   subject: a bird is found only when the run looks for animals
+ok   subject: the vehicle detector id is unchanged, the others name their classes
+ok   subject: each kind keys its own cached boxes
 ok   slope: under the minimum the run equals one without the flag
 ok   slope: ten single-frame bursts rate 1 to 5 in score order
 ok   slope: off, the same run takes the tier table
@@ -338,124 +341,124 @@ ok   scorer: starts and builds its arguments
 all tests passed
 
 --- stderr ---
-20:34:41 py: finding subjects: 5 frames in 1 bursts, 0 from cache, detector off
-20:34:41 py: burst 9: shortlist of 5 frames: 0 point, 1 point, 2 point
-20:34:41 py: finding subjects: 2 frames in 1 bursts, 0 from cache, detector off
-20:34:41 py: skip saliency 7 (/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpndnuplsf/gone.jpg): [Errno 2] No such file or directory: '/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpndnuplsf/gone.jpg'
-20:34:41 py: burst 9: shortlist of 1 frames: 0 point
-20:34:41 py: scoring: 5 frames in 1 bursts, 5 from cache or stage A, 0 to decode, sharpness sam_subject
-20:34:41 py: burst 9: 5 of 5 frames scored, mode sam_subject, masked 0 of 3 shortlisted, so subject bias, keepers 0
-20:34:41 py: scoring: 2 frames in 1 bursts, 2 from cache or stage A, 0 to decode, sharpness sam_subject
-20:34:41 py: burst 9: 1 of 2 frames scored, mode sam_subject, masked 0 of 1 shortlisted, so subject bias, keepers 0
-20:34:41 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness subject_focus
-20:34:42 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:42 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:42 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
-20:34:42 py: relative: subject_focus (2 frames) is under 5 frames, so its bursts take the universal tiers of subject_focus
-20:34:42 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:42 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:42 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness tiles_uniformity
-20:34:42 py: burst 1: 1 of 1 frames scored, mode tiles_uniformity, keepers 1
-20:34:42 py: burst 0: 1 of 1 frames scored, mode tiles_uniformity, keepers 0
-20:34:42 py: scoring: 2 frames in 2 bursts, 1 from cache or stage A, 1 to decode, sharpness subject_focus
-20:34:42 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:42 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:42 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
-20:34:42 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:42 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:42 py: first picks: 1 of 2 keepers rated (at most 1, one per burst)
-20:34:42 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness motion_aware
-20:34:42 py: motion 1 (burst1.jpg): ordinary, straightness 0.00, subject 990, crop 48x48, centre third (no detector)
-20:34:42 py: burst 1: 1 of 1 frames scored, mode motion_aware, keepers 1
-20:34:42 py: motion 0 (burst0.jpg): ordinary, straightness 0.00, subject 2012, crop 48x48, centre third (no detector)
-20:34:42 py: burst 0: 1 of 1 frames scored, mode motion_aware, keepers 0
-20:34:42 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
-20:34:42 py: burst 0: 1 of 1 frames scored, mode motion_aware, keepers 0
-20:34:42 py: burst 1: 1 of 1 frames scored, mode motion_aware, keepers 1
-20:34:42 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
-20:34:42 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:42 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:42 py: scoring: 2 frames in 1 bursts, 1 from cache or stage A, 1 to decode, sharpness subject_focus
-20:34:43 py: skip 9 (/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpndnuplsf/gone.jpg): [Errno 2] No such file or directory: '/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpndnuplsf/gone.jpg'
-20:34:43 py: burst 0: 1 of 2 frames scored, mode subject_focus, keepers 0
-20:34:43 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
-20:34:43 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness motion_aware
-20:34:43 py: motion 1 (burst1.jpg): ordinary, straightness 0.00, subject 990, crop 48x48, centre third (no detector)
-20:34:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.206, keepers 1
-20:34:43 py: motion 0 (burst0.jpg): ordinary, straightness 0.00, subject 2012, crop 48x48, centre third (no detector)
-20:34:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.207, keepers 0
-20:34:43 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
-20:34:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
-20:34:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.207, keepers 0
-20:34:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.206, keepers 1
-20:34:43 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
-20:34:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
-20:34:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.207, keepers 0
-20:34:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.206, keepers 1
-20:34:43 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
-20:34:43 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness motion_aware
-20:34:43 py: motion 0 (burst0.jpg): ordinary, straightness 0.00, subject 1894, crop 72x72
-20:34:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.21, keepers 0
-20:34:43 py: motion 1 (burst1.jpg): ordinary, straightness 0.00, subject 935, crop 72x72
-20:34:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.211, keepers 1
-20:34:43 py: detections: 0 cached, 2 detected
-20:34:43 py: car boxes: off, raw detector boxes
-20:34:43 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
-20:34:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
-20:34:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.21, keepers 0
-20:34:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.211, keepers 1
-20:34:43 py: detections: 0 cached, 0 detected
-20:34:43 py: car boxes: off, raw detector boxes
-20:34:43 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
-20:34:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
-20:34:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.21, keepers 0
-20:34:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.211, keepers 1
-20:34:43 py: detections: 0 cached, 0 detected
-20:34:43 py: car boxes: off, raw detector boxes
-20:34:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
-20:34:43 py: star slope: 2 keepers, under 10, so the tier tables rate them
-20:34:43 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:43 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
-20:34:43 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:43 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:43 py: scoring: 10 frames in 10 bursts, 4 from cache or stage A, 6 to decode, sharpness subject_focus
-20:34:44 py: star slope: 10 keepers
-20:34:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:44 py: burst 5: 1 of 1 frames scored, mode subject_focus, keepers 5
-20:34:44 py: burst 6: 1 of 1 frames scored, mode subject_focus, keepers 6
-20:34:44 py: burst 7: 1 of 1 frames scored, mode subject_focus, keepers 7
-20:34:44 py: burst 9: 1 of 1 frames scored, mode subject_focus, keepers 9
-20:34:44 py: burst 2: 1 of 1 frames scored, mode subject_focus, keepers 2
-20:34:44 py: burst 8: 1 of 1 frames scored, mode subject_focus, keepers 8
-20:34:44 py: burst 3: 1 of 1 frames scored, mode subject_focus, keepers 3
-20:34:44 py: burst 4: 1 of 1 frames scored, mode subject_focus, keepers 4
-20:34:44 py: scoring: 10 frames in 10 bursts, 10 from cache or stage A, 0 to decode, sharpness subject_focus
-20:34:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:44 py: burst 2: 1 of 1 frames scored, mode subject_focus, keepers 2
-20:34:44 py: burst 3: 1 of 1 frames scored, mode subject_focus, keepers 3
-20:34:44 py: burst 4: 1 of 1 frames scored, mode subject_focus, keepers 4
-20:34:44 py: burst 5: 1 of 1 frames scored, mode subject_focus, keepers 5
-20:34:44 py: burst 6: 1 of 1 frames scored, mode subject_focus, keepers 6
-20:34:44 py: burst 7: 1 of 1 frames scored, mode subject_focus, keepers 7
-20:34:44 py: burst 8: 1 of 1 frames scored, mode subject_focus, keepers 8
-20:34:44 py: burst 9: 1 of 1 frames scored, mode subject_focus, keepers 9
-20:34:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
-20:34:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
-20:34:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
-20:34:44 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness subject_focus
-20:34:44 py: burst 0: 1 of 1 frames scored, mode subject_peak from EXIF (median 0.008 s, f/8; 0 = unknown), keepers 0
-20:34:44 py: burst 1: 1 of 1 frames scored, mode subject_peak from EXIF (median 0.008 s, f/8; 0 = unknown), keepers 1
-20:34:44 py: finding subjects: 5 frames in 1 bursts, 0 from cache, detector off
-20:34:44 py: burst 9: shortlist of 5 frames: 0 point, 1 point, 2 point
-20:34:44 py: scoring: 5 frames in 1 bursts, 2 from cache or stage A, 3 to decode, sharpness sam_subject
-20:34:44 py: burst 9: 5 of 5 frames scored, mode sam_subject, masked 3 of 3 shortlisted, keepers 0
-20:34:44 py: burst 9: shortlist of 5 frames: 0 point cached, 1 point cached, 2 point cached
-20:34:44 py: finding subjects: 5 frames in 1 bursts, 5 from cache, detector off
-20:34:44 py: scoring: 5 frames in 1 bursts, 5 from cache or stage A, 0 to decode, sharpness sam_subject
-20:34:44 py: burst 9: 5 of 5 frames scored, mode sam_subject, masked 3 of 3 shortlisted, keepers 0
-20:34:44 py: burst 9: shortlist of 5 frames: 0 point, 1 point, 2 point
-20:34:44 py: finding subjects: 5 frames in 1 bursts, 5 from cache, detector off
-20:34:45 py: archived report: /var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpcm1t4665/reports/20261223-203445.csv
+20:44:42 py: finding subjects: 5 frames in 1 bursts, 0 from cache, detector off
+20:44:42 py: burst 9: shortlist of 5 frames: 0 point, 1 point, 2 point
+20:44:42 py: finding subjects: 2 frames in 1 bursts, 0 from cache, detector off
+20:44:42 py: skip saliency 7 (/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpvhqtrts8/gone.jpg): [Errno 2] No such file or directory: '/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpvhqtrts8/gone.jpg'
+20:44:42 py: burst 9: shortlist of 1 frames: 0 point
+20:44:42 py: scoring: 5 frames in 1 bursts, 5 from cache or stage A, 0 to decode, sharpness sam_subject
+20:44:42 py: burst 9: 5 of 5 frames scored, mode sam_subject, masked 0 of 3 shortlisted, so subject bias, keepers 0
+20:44:42 py: scoring: 2 frames in 1 bursts, 2 from cache or stage A, 0 to decode, sharpness sam_subject
+20:44:42 py: burst 9: 1 of 2 frames scored, mode sam_subject, masked 0 of 1 shortlisted, so subject bias, keepers 0
+20:44:42 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness subject_focus
+20:44:42 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:42 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
+20:44:43 py: relative: subject_focus (2 frames) is under 5 frames, so its bursts take the universal tiers of subject_focus
+20:44:43 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:43 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:43 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness tiles_uniformity
+20:44:43 py: burst 0: 1 of 1 frames scored, mode tiles_uniformity, keepers 0
+20:44:43 py: burst 1: 1 of 1 frames scored, mode tiles_uniformity, keepers 1
+20:44:43 py: scoring: 2 frames in 2 bursts, 1 from cache or stage A, 1 to decode, sharpness subject_focus
+20:44:43 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:43 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
+20:44:43 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:43 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:43 py: first picks: 1 of 2 keepers rated (at most 1, one per burst)
+20:44:43 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness motion_aware
+20:44:43 py: motion 1 (burst1.jpg): ordinary, straightness 0.00, subject 990, crop 48x48, centre third (no detector)
+20:44:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, keepers 1
+20:44:43 py: motion 0 (burst0.jpg): ordinary, straightness 0.00, subject 2012, crop 48x48, centre third (no detector)
+20:44:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, keepers 0
+20:44:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
+20:44:43 py: burst 0: 1 of 1 frames scored, mode motion_aware, keepers 0
+20:44:43 py: burst 1: 1 of 1 frames scored, mode motion_aware, keepers 1
+20:44:43 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
+20:44:43 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:43 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:43 py: scoring: 2 frames in 1 bursts, 1 from cache or stage A, 1 to decode, sharpness subject_focus
+20:44:43 py: skip 9 (/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpvhqtrts8/gone.jpg): [Errno 2] No such file or directory: '/var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmpvhqtrts8/gone.jpg'
+20:44:43 py: burst 0: 1 of 2 frames scored, mode subject_focus, keepers 0
+20:44:44 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
+20:44:44 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness motion_aware
+20:44:44 py: motion 1 (burst1.jpg): ordinary, straightness 0.00, subject 990, crop 48x48, centre third (no detector)
+20:44:44 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.206, keepers 1
+20:44:44 py: motion 0 (burst0.jpg): ordinary, straightness 0.00, subject 2012, crop 48x48, centre third (no detector)
+20:44:44 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.207, keepers 0
+20:44:44 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
+20:44:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
+20:44:44 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.207, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.206, keepers 1
+20:44:44 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
+20:44:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
+20:44:44 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.207, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.206, keepers 1
+20:44:44 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
+20:44:44 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness motion_aware
+20:44:44 py: motion 1 (burst1.jpg): ordinary, straightness 0.00, subject 935, crop 72x72
+20:44:44 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.211, keepers 1
+20:44:44 py: motion 0 (burst0.jpg): ordinary, straightness 0.00, subject 1894, crop 72x72
+20:44:44 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.21, keepers 0
+20:44:44 py: detections: 0 cached, 2 detected
+20:44:44 py: car boxes: off, raw detector boxes
+20:44:44 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
+20:44:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
+20:44:44 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.21, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.211, keepers 1
+20:44:44 py: detections: 0 cached, 0 detected
+20:44:44 py: car boxes: off, raw detector boxes
+20:44:44 py: sharpness judge: judge.onnx on the car crop of up to 3 frames per burst
+20:44:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness motion_aware
+20:44:44 py: burst 0: 1 of 1 frames scored, mode motion_aware, judged 0 0.21, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode motion_aware, judged 1 0.211, keepers 1
+20:44:44 py: detections: 0 cached, 0 detected
+20:44:44 py: car boxes: off, raw detector boxes
+20:44:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
+20:44:44 py: star slope: 2 keepers, under 10, so the tier tables rate them
+20:44:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
+20:44:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:44 py: scoring: 10 frames in 10 bursts, 4 from cache or stage A, 6 to decode, sharpness subject_focus
+20:44:44 py: star slope: 10 keepers
+20:44:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:44 py: burst 5: 1 of 1 frames scored, mode subject_focus, keepers 5
+20:44:44 py: burst 6: 1 of 1 frames scored, mode subject_focus, keepers 6
+20:44:44 py: burst 2: 1 of 1 frames scored, mode subject_focus, keepers 2
+20:44:44 py: burst 8: 1 of 1 frames scored, mode subject_focus, keepers 8
+20:44:44 py: burst 9: 1 of 1 frames scored, mode subject_focus, keepers 9
+20:44:44 py: burst 3: 1 of 1 frames scored, mode subject_focus, keepers 3
+20:44:44 py: burst 7: 1 of 1 frames scored, mode subject_focus, keepers 7
+20:44:44 py: burst 4: 1 of 1 frames scored, mode subject_focus, keepers 4
+20:44:44 py: scoring: 10 frames in 10 bursts, 10 from cache or stage A, 0 to decode, sharpness subject_focus
+20:44:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:44 py: burst 2: 1 of 1 frames scored, mode subject_focus, keepers 2
+20:44:44 py: burst 3: 1 of 1 frames scored, mode subject_focus, keepers 3
+20:44:44 py: burst 4: 1 of 1 frames scored, mode subject_focus, keepers 4
+20:44:44 py: burst 5: 1 of 1 frames scored, mode subject_focus, keepers 5
+20:44:44 py: burst 6: 1 of 1 frames scored, mode subject_focus, keepers 6
+20:44:44 py: burst 7: 1 of 1 frames scored, mode subject_focus, keepers 7
+20:44:44 py: burst 8: 1 of 1 frames scored, mode subject_focus, keepers 8
+20:44:44 py: burst 9: 1 of 1 frames scored, mode subject_focus, keepers 9
+20:44:44 py: scoring: 2 frames in 2 bursts, 2 from cache or stage A, 0 to decode, sharpness subject_focus
+20:44:44 py: burst 0: 1 of 1 frames scored, mode subject_focus, keepers 0
+20:44:44 py: burst 1: 1 of 1 frames scored, mode subject_focus, keepers 1
+20:44:44 py: scoring: 2 frames in 2 bursts, 0 from cache or stage A, 2 to decode, sharpness subject_focus
+20:44:45 py: burst 0: 1 of 1 frames scored, mode subject_peak from EXIF (median 0.008 s, f/8; 0 = unknown), keepers 0
+20:44:45 py: burst 1: 1 of 1 frames scored, mode subject_peak from EXIF (median 0.008 s, f/8; 0 = unknown), keepers 1
+20:44:45 py: finding subjects: 5 frames in 1 bursts, 0 from cache, detector off
+20:44:45 py: burst 9: shortlist of 5 frames: 0 point, 1 point, 2 point
+20:44:45 py: scoring: 5 frames in 1 bursts, 2 from cache or stage A, 3 to decode, sharpness sam_subject
+20:44:45 py: burst 9: 5 of 5 frames scored, mode sam_subject, masked 3 of 3 shortlisted, keepers 0
+20:44:45 py: burst 9: shortlist of 5 frames: 0 point cached, 1 point cached, 2 point cached
+20:44:45 py: finding subjects: 5 frames in 1 bursts, 5 from cache, detector off
+20:44:45 py: scoring: 5 frames in 1 bursts, 5 from cache or stage A, 0 to decode, sharpness sam_subject
+20:44:45 py: burst 9: 5 of 5 frames scored, mode sam_subject, masked 3 of 3 shortlisted, keepers 0
+20:44:45 py: burst 9: shortlist of 5 frames: 0 point, 1 point, 2 point
+20:44:45 py: finding subjects: 5 frames in 1 bursts, 5 from cache, detector off
+20:44:45 py: archived report: /var/folders/nz/vys208qx42q2wqdxhcbhjrf80000gp/T/tmp8vtfevgk/reports/20261223-204445.csv

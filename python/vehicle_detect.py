@@ -1,5 +1,6 @@
-"""Vehicle detection shared by the culling and tagging plugins: decode a frame, load a
-detector, run it, and cache every candidate box per frame in one SQLite file.
+"""Subject detection shared by the culling and tagging plugins: decode a frame, load a
+detector, run it, and cache every candidate box per frame in one SQLite file. Vehicles
+unless the caller asks load_detector for people or animals (culling's Subject setting).
 
 Byte-identical copies live in darktable-assisted-culling/python/ and
 darktable-assisted-tagging/python/; VEHICLE_DETECT_SHA256 in each suite pins them.
@@ -38,7 +39,15 @@ CACHE_MAX_AGE_DAYS = 90
 FAST_JPEG_DIM = 800  # Pillow draft target when fast_jpeg is on (culling's MAX_DIM)
 
 COCO_NAMES = {0: "person", 1: "bicycle", 2: "car", 3: "motorcycle", 4: "airplane", 5: "bus",
-              6: "train", 7: "truck", 8: "boat"}
+              6: "train", 7: "truck", 8: "boat", 14: "bird", 15: "cat", 16: "dog", 17: "horse",
+              18: "sheep", 19: "cow", 20: "elephant", 21: "bear", 22: "zebra", 23: "giraffe"}
+# What a detector looks for, as COCO class indices (the 80-class order). "vehicle" is the default
+# and the only one tagging uses: car, motorcycle, truck.
+SUBJECT_CLASSES = {
+    "vehicle": frozenset({2, 3, 7}),
+    "person": frozenset({0}),
+    "animal": frozenset(range(14, 24)),
+}
 
 
 class InputError(Exception):
@@ -188,7 +197,7 @@ def _detr_run(detector: Detector, canvas: np.ndarray, scale: float, w: int, h: i
     out = dict(zip([o.name for o in session.get_outputs()], session.run(None, feeds)))
     if "logits" in out:
         classes = sorted(detector.classes)
-        probs = 1.0 / (1.0 + np.exp(-np.asarray(out["logits"], np.float64)[0][:, classes]))  # Q × vehicle classes
+        probs = 1.0 / (1.0 + np.exp(-np.asarray(out["logits"], np.float64)[0][:, classes]))  # Q × the detector's classes
         labels = np.array(classes)[probs.argmax(axis=1)]
         scores = probs.max(axis=1)
         cxcywh = np.asarray(out["pred_boxes"], np.float64)[0] * np.array([canvas.shape[1], canvas.shape[0]] * 2)
@@ -203,17 +212,19 @@ def _detr_run(detector: Detector, canvas: np.ndarray, scale: float, w: int, h: i
 
 FAMILIES = {
     "yolox": {"match": lambda name: name.startswith("object_detection_yolox_"), "load": _yolox_load,
-              "run": _yolox_run, "classes": frozenset({2, 3, 7})},  # COCO car, motorcycle, truck
+              "run": _yolox_run, "classes": SUBJECT_CLASSES["vehicle"]},
     "detr": {"match": lambda name: name.startswith("dfine_") or name.startswith("rtdetr"), "load": _detr_load,
-             "run": _detr_run, "classes": frozenset({2, 3, 7})},
+             "run": _detr_run, "classes": SUBJECT_CLASSES["vehicle"]},
 }
 
 
-def load_detector(model_path: str, threads: int = 1) -> Detector:
+def load_detector(model_path: str, threads: int = 1, subject: str = "vehicle") -> Detector:
     """A Detector for the model file, its family chosen from the filename; InputError when
     the file is missing, unreadable or of no known family. Read once per process. `threads` is
     onnxruntime's intra-op count (DETR only; 0 = every core): 1 suits a worker pool, which
-    supplies the parallelism; a single process detecting alone passes 0."""
+    supplies the parallelism; a single process detecting alone passes 0. `subject` is a
+    SUBJECT_CLASSES key: the classes the detector keeps. Any subject but "vehicle" is part of
+    the id with its classes, so its boxes are cached apart and vehicle ids stay as they were."""
     name = os.path.basename(model_path)
     family = next((f for f, row in FAMILIES.items() if row["match"](name)), None)
     if family is None:
@@ -224,8 +235,11 @@ def load_detector(model_path: str, threads: int = 1) -> Detector:
             data = f.read()
     except OSError as e:
         raise InputError(f"object detector model not found or unreadable: {model_path} ({e})") from e
+    classes = SUBJECT_CLASSES[subject]
     did = f"{family}:{name}:{len(data)}:{hashlib.sha1(data).hexdigest()}"
-    return Detector(id=did, family=family, net=FAMILIES[family]["load"](data, threads), classes=FAMILIES[family]["classes"])
+    if subject != "vehicle":
+        did += f":{subject}:{','.join(map(str, sorted(classes)))}"
+    return Detector(id=did, family=family, net=FAMILIES[family]["load"](data, threads), classes=classes)
 
 
 # ---------------------------------------------------------------- inference

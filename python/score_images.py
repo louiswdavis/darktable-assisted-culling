@@ -127,14 +127,25 @@ def saliency_point(rgb: np.ndarray, grid: int = SALIENCY_GRID) -> tuple:
 DETECTOR_MIN_SCORE = 0.35
 
 _DETECTORS: dict = {}
+# what the detector looks for in this process (--subject): a vehicle_detect.SUBJECT_CLASSES key
+_subject = "vehicle"
+# the subject's name in the "Subject|<name>|Detected" tags
+SUBJECT_TAGS = {"vehicle": "Vehicle", "person": "Person", "animal": "Animal"}
+
+
+def set_subject(subject: str):
+    """Sets what detector_for's detectors look for; the parent and every worker call it once."""
+    global _subject
+    _subject = subject
 
 
 def detector_for(model_path: str):
-    """The loaded Detector for a model path, read once per process. vehicle_detect.InputError
-    when the file is missing or of no known family."""
-    if model_path not in _DETECTORS:
-        _DETECTORS[model_path] = load_detector(model_path)
-    return _DETECTORS[model_path]
+    """The loaded Detector for a model path and the process's subject, read once per process.
+    vehicle_detect.InputError when the file is missing or of no known family."""
+    key = (model_path, _subject)
+    if key not in _DETECTORS:
+        _DETECTORS[key] = load_detector(model_path, subject=_subject)
+    return _DETECTORS[key]
 
 
 def pick_vehicle(boxes: list, w: int, h: int):
@@ -148,20 +159,21 @@ def pick_vehicle(boxes: list, w: int, h: int):
 
 
 def strongest_detections(boxes: list, w: int, h: int) -> str:
-    """For the log when no vehicle passes: the strongest vehicle the entry holds (only vehicle
+    """For the log when no subject passes: the strongest one the entry holds (only the subject's
     classes are stored, from CANDIDATE_MIN_SCORE up), with its size in the frame. The detector's
     class is left out: it names side-on cars "motorcycle", and nothing else reads it."""
     if not boxes:
         return f"nothing at {vehicle_detect.CANDIDATE_MIN_SCORE}"
     x0, y0, x1, y1, score, _ = max(boxes, key=lambda b: b[4])
-    return f"strongest vehicle {score:.2f} ({(x1 - x0) / w:.2f}x{(y1 - y0) / h:.2f} of frame)"
+    return f"strongest {_subject} {score:.2f} ({(x1 - x0) / w:.2f}x{(y1 - y0) / h:.2f} of frame)"
 
 
 def subject_tag(coco) -> str:
     """The diagnostic tag (under "Assisted Culling|") for a detector result:
-    Detected when the detector found a vehicle, Guessed when it found none.
-    The class is left out: the small detector often calls a side-on car a motorcycle."""
-    return "Subject|Vehicle|" + ("Detected" if coco is not None else "Guessed")
+    Detected when the detector found the run's subject (vehicle, person or animal), Guessed
+    when it found none. The class is left out: the small detector often calls a side-on car a
+    motorcycle."""
+    return f"Subject|{SUBJECT_TAGS[_subject]}|" + ("Detected" if coco is not None else "Guessed")
 
 
 def vehicle_box(rgb: np.ndarray, entry: dict) -> tuple:
@@ -174,7 +186,7 @@ def vehicle_box(rgb: np.ndarray, entry: dict) -> tuple:
     if found:
         return found[0], found[1], ""
     dropped = f"; tagging's car check dropped {entry['dropped']}" if entry.get("dropped") else ""
-    return None, None, f"no vehicle at {DETECTOR_MIN_SCORE}: {strongest_detections(boxes, w, h)}{dropped}"
+    return None, None, f"no {_subject} at {DETECTOR_MIN_SCORE}: {strongest_detections(boxes, w, h)}{dropped}"
 
 
 # --car-boxes: tagging's last boxes.json, whose boxes are the ones tagging's SigLIP 2 box check
@@ -665,7 +677,8 @@ def cancel_requested(progress_path: str) -> bool:
     return Path(progress_path + ".cancel").exists()
 
 
-def _init_worker(detector_path: str = ""):
+def _init_worker(detector_path: str = "", subject: str = "vehicle"):
+    set_subject(subject)
     try:
         cv2.setNumThreads(1)
     except Exception:
@@ -766,8 +779,8 @@ CACHE_NEUTRAL = (
     "FLAG_PENALTIES", "SHORTLIST_MIN", "PANNING_SHUTTER", "SHALLOW_DOF_APERTURE",
     "SCORE_CACHE_MAX_AGE_DAYS", "SCORE_CACHE_COMMIT_EVERY", "CACHE_INPUTS", "CACHE_NEUTRAL", "JUDGE_THREADS",
     "MOTION_TIER_THRESHOLDS", "MOTION_TAGS", "CREATIVE_TAG", "CREATIVE_BURST_SHARE", "CREATIVE_SHUTTER", "PRESCORE_FAILED", "REPORT_HEADER", "REPORT_ARCHIVE_KEEP", "WHY_REASONS",
-    # framing is judged across the burst and never cached; NO_VEHICLE_SUBJECT matches a cached subject
-    "DIRECTION_MIN_SHIFT", "EDGE_TOUCH", "CUT_TRAILING_SHARE", "TIGHT_CROP_SHARE", "BLOCKED_SHARE", "NO_VEHICLE_SUBJECT",
+    # framing is judged across the burst and never cached; the subject is in the detector's id, so in every key
+    "DIRECTION_MIN_SHIFT", "EDGE_TOUCH", "CUT_TRAILING_SHARE", "TIGHT_CROP_SHARE", "BLOCKED_SHARE", "SUBJECT_TAGS",
     "VIEW_ASPECT_STEP",
     # keyed per frame by car_key, so a change misses only the frames in tagging's file
     "CAR_BOX_MIN_IOU",
@@ -885,10 +898,10 @@ def detector_ref(model_path: str, cache):
     changed. vehicle_detect.InputError as detector_for."""
     if not model_path:
         return None
-    hit = cache.get("detector", file_key(model_path))
+    hit = cache.get("detector", file_key(model_path), _subject)
     if hit is None:
         hit = {"id": detector_for(model_path).id}
-        cache.put(hit, "detector", file_key(model_path))
+        cache.put(hit, "detector", file_key(model_path), _subject)
     return Detector(hit["id"], "", None, frozenset())
 
 
@@ -1360,7 +1373,7 @@ def emit_saliency_points(manifest, args, cache, detections):
         stored = {row[1]: hit for row in to_decode for hit in [detections.get(detection_key(row[1], det_ref))]
                   if hit is not None}
     with concurrent.futures.ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
-                                                initargs=(detector,)) as executor:
+                                                initargs=(detector, _subject)) as executor:
         future_to_id = {
             executor.submit(process_single_saliency, row[1], args.fast_jpeg, exp_mode, detector,
                             stored.get(row[1]), blank_share, cars_of.get(path_key(row[1]))): row[0]
@@ -1399,8 +1412,6 @@ def emit_saliency_points(manifest, args, cache, detections):
 WHY_REASONS = ("Keeper", "Keeper by margin", "Outranked", "Graded", "Not shortlisted",
                "No vehicle", "Close call", "Blank", "Spread", "Number clearer", "Subject clearer",
                "Other angle", "Motion look", "Far behind", "Not a first pick")
-# the subject tag of a sam_subject frame whose detector found no car
-NO_VEHICLE_SUBJECT = "Subject|Vehicle|Guessed"
 
 
 def process_burst_logic(burst_id, burst_sharpness, burst_flags, burst_size, args, results_path,
@@ -1713,7 +1724,7 @@ def score_manifest(manifest, args, cache, detections):
                     burst_flags[burst_id][i] = tuple(burst_flags[burst_id][i]) + extra
         no_vehicle = frozenset()
         if getattr(args, "no_vehicle_leave", False):
-            no_vehicle = frozenset(i for i in raw if (sam and i in prescored and prescored[i][3] == NO_VEHICLE_SUBJECT)
+            no_vehicle = frozenset(i for i in raw if (sam and i in prescored and prescored[i][3] == subject_tag(None))
                                    or burst_motion.get(i, (None, 0.0, False))[2])
             # an all-no-vehicle burst is left alone too; relative references skip these frames
             eligible = set(eligible) - no_vehicle
@@ -1850,7 +1861,7 @@ def score_manifest(manifest, args, cache, detections):
         return score
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=workers, initializer=_init_worker,
-                                                initargs=(detector,)) as executor:
+                                                initargs=(detector, _subject)) as executor:
         future_to_item = {}
         for burst_id, items in burst_groups.items():
             for image_id, filepath, mask_path, shortlisted, edited in items:
@@ -2037,6 +2048,9 @@ if __name__ == "__main__":
                              "frames without one fall back to the saliency point or the centre third")
     parser.add_argument("--detections", default="",
                         help="SQLite cache of per-frame detections shared with the tagging plugin (empty = detect every run)")
+    parser.add_argument("--subject", default="vehicle", choices=sorted(vehicle_detect.SUBJECT_CLASSES),
+                        help="what --detector looks for: vehicles (car, motorcycle, truck), people, or animals "
+                             "(bird, cat, dog, horse, sheep, cow, elephant, bear, zebra, giraffe)")
     parser.add_argument("--car-boxes", default="",
                         help="tagging's last boxes.json: score only detector boxes its car check kept (empty = raw boxes)")
     parser.add_argument("--prescores", default="",
@@ -2057,6 +2071,7 @@ if __name__ == "__main__":
                              "is one flat colour (0 = off)")
 
     args = parser.parse_args()
+    set_subject(args.subject)
     unknown = args.tag_only_flags - set(FLAG_PENALTIES)
     if unknown:
         parser.error(f"unknown --tag-only-flags: {', '.join(sorted(unknown))}")

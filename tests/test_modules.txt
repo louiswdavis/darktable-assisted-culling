@@ -30,6 +30,6 @@ ok   test_score_images.py parses as Python 3.10
 ok   the suite runs on Python 3.10 or newer (this is 3.14.5)
 ok   every new def is named in a test (add one, or the def is untested)
 ok   untested_defs.txt lists only defs still untested (delete the lines now covered)
-info 60 of 171 defs are not yet named in a test
+info 59 of 172 defs are not yet named in a test
 
 all tests passed

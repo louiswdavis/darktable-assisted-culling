@@ -816,7 +816,7 @@ def run_tests():
         det_cache = os.path.join(tmp, "det.sqlite")
         S._DETECTORS.clear()
         detected = judged_run(detector=det_p, detections=det_store, cache=det_cache)
-        check("detector id: a first run reads the model in the parent", det_p in S._DETECTORS, True)
+        check("detector id: a first run reads the model in the parent", (det_p, "vehicle") in S._DETECTORS, True)
         store = VD.DetectionCache(det_store)
         stored_boxes = [store.get(VD.detection_key(p, VD.load_detector(det_p)))["boxes"] for p in frames[:2]]
         store.close()
@@ -832,8 +832,38 @@ def run_tests():
         st = os.stat(det_p)
         os.utime(det_p, ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
         check("detector id: a touched model file is read again and keeps its id, so the scores stay cached",
-              (judged_run(detector=det_p, detections=det_store, cache=det_cache), det_p in S._DETECTORS),
+              (judged_run(detector=det_p, detections=det_store, cache=det_cache), (det_p, "vehicle") in S._DETECTORS),
               ((detected[0], []), True))
+
+        # --subject: the same model file looks for people or animals instead of vehicles
+        bird_p = os.path.join(tmp, "dfine_bird.onnx")
+        bird_logits = np.full((1, 1, 80), -9.0, np.float32)
+        bird_logits[0, 0, 14] = 9.0
+        with open(bird_p, "wb") as f:
+            f.write(tiny_onnx([("images", (1, 3, VD.DETECTOR_INPUT, VD.DETECTOR_INPUT))],
+                              [("Constant", [], "logits", bird_logits),
+                               ("Constant", [], "pred_boxes", np.array([[[0.5, 0.5, 0.5, 0.5]]], np.float32))],
+                              [("logits", (1, 1, 80)), ("pred_boxes", (1, 1, 4))]))
+        bird_frame = np.zeros((120, 120, 3), np.uint8)
+        found_by = {}
+        try:
+            for kind in ("vehicle", "person", "animal"):
+                S.set_subject(kind)
+                entry = S.detect(bird_frame, S.detector_for(bird_p))
+                box, coco, note = S.vehicle_box(bird_frame, entry)
+                found_by[kind] = (coco, S.subject_tag(coco), note.split(":")[0])
+            ids = {kind: VD.load_detector(bird_p, subject=kind).id for kind in ("vehicle", "person", "animal")}
+        finally:
+            S.set_subject("vehicle")
+        check("subject: a bird is found only when the run looks for animals", found_by,
+              {"vehicle": (None, "Subject|Vehicle|Guessed", "no vehicle at 0.35"),
+               "person": (None, "Subject|Person|Guessed", "no person at 0.35"),
+               "animal": (14, "Subject|Animal|Detected", "")})
+        check("subject: the vehicle detector id is unchanged, the others name their classes",
+              (ids["vehicle"].count(":"), ids["person"].endswith(":person:0"), ids["animal"].endswith(":animal:14,15,16,17,18,19,20,21,22,23")),
+              (3, True, True))
+        check("subject: each kind keys its own cached boxes",
+              len({VD.detection_key(frames[0], VD.load_detector(bird_p, subject=kind)) for kind in ("vehicle", "person", "animal")}), 3)
     finally:
         S.decode_rgb = real_decode
 
@@ -1263,7 +1293,7 @@ def run_tests():
         digest = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
     check("common.py matches the shared copy", digest, COMMON_SHA256)
     # Shared byte for byte with the tagging repo: bump VEHICLE_DETECT_SHA256 there too.
-    VEHICLE_DETECT_SHA256 = "46d5ddc552d6be7266dab6ba42ac83002ec5bfb3ad4ed2f998e511bb5da82d2c"
+    VEHICLE_DETECT_SHA256 = "1626f16dcb8788f80de005faa2b0959218f4fc027bc63acd93d7557d5d96cc0f"
     with open(os.path.join(os.path.dirname(common.__file__), "vehicle_detect.py"), "rb") as f:
         digest = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
     check("vehicle_detect.py matches the shared copy", digest, VEHICLE_DETECT_SHA256)

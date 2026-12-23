@@ -202,15 +202,19 @@ ok   genre modes: macro keepers
 ok   genre modes: the template defaults are what its genre fills in
 ok   genre modes: landscape leaves blank frames alone, the others reject at 95%
 ok   genre modes: landscape and macro rank relative to the selection
+ok   genres: the subject each fills in
+ok   subjects: in panel order, the default first
 ok   genres: only sport and custom read a technique from EXIF
 ok   option_shown: every listed option is a preset key
 ok   genres: in panel order, custom last
-ok   genres: each fills in five known choices
+ok   genres: each fills in six known choices
 ok   genre modes: wildlife
 ok   genre modes: street
 ok   genre modes: events
 ok   option_shown: landscape shows no genre option
-ok   option_shown: wildlife and street show no genre option
+ok   option_shown: street shows no genre option
+ok   option_shown: wildlife shows the detector options, none of the vehicle-only ones
+ok   option_shown: custom hides the vehicle-only options for another subject
 ok   option_shown: events shows the eyes closed options
 ok   option_shown: macro shows no genre option
 ok   option_shown: portrait shows the eyes closed options

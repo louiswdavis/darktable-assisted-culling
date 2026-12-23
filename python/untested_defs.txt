@@ -15,7 +15,6 @@ probe_decode_boxes.py:iou
 rating.py:blank_frames
 rating.py:percentile
 rating.py:close_call
-score_images.py:detector_for
 score_images.py:tagging_frames
 score_images.py:box_iou
 score_images.py:log_car_check

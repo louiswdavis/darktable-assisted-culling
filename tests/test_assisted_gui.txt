@@ -181,6 +181,10 @@ ok   genre landscape: shutter and aperture never switch the sharpness mode, blan
 ok   genre landscape, motorsport sharpness: the genre stays and the options it acts on are shown
 ok   genre portrait: eyes closed is shown, vehicle options are hidden
 ok   genre sport: vehicle options are shown
+ok   genre sport: the detector looks for vehicles and the vehicle-only arguments are passed
+ok   genre wildlife: fills in subject & motion sharpness and animals
+ok   genre wildlife: the detector options show, the vehicle-only ones hide
+ok   genre wildlife: the detector looks for animals and the vehicle-only arguments are left out
 ok   genre sport: the technique is read from EXIF and blank frames are rejected at 95%
 ok   Run page: model runs only, main button first
 ok   Tools page: explain, then Undo

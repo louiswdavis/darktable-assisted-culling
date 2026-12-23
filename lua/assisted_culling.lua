@@ -256,27 +256,31 @@ local star_scale_opts = {"0.5", "0.75", "1", "1.25", "1.5", "2"}
 local blank_share_opts = {"off", "99", "97", "95", "90"}
 -- rate only this many of the run's best keepers, one per burst (the scorer's --first-picks)
 local first_picks_opts = {"off", "10", "15", "20", "30"}
+-- What the detector looks for (the scorer's --subject). Order: the default first, then people, then animals.
+local subject_opts = {"vehicle", "person", "animal"}
 -- The panel's tag node boxes, in cut order.
 local GROUP_TAG_KEYS = { "group_tag_1", "group_tag_2", "group_tag_3" }
 -- Typed in a tag node box, it stands for each photo's own latest Assisted Grouping run.
 M.LATEST_GROUPING_NODE = "Assisted Grouping"
 M.TAG_NODE_HINT = "Grouping tags found but no native groups. Type Assisted Grouping in a tag node box to use them."
-M.CHOICES = { genre = genre_opts, rank_mode = rank_opts, sharp_mode = sharp_opts, exp_mode = exp_opts,
+M.CHOICES = { genre = genre_opts, rank_mode = rank_opts, sharp_mode = sharp_opts, subject_kind = subject_opts, exp_mode = exp_opts,
     keep_mode = keep_opts, keep_margin = keep_margin_opts, non_keeper = nk_opts, reject_cap = reject_cap_opts,
     star_scale = star_scale_opts, blank_share = blank_share_opts, first_picks = first_picks_opts }
 
 -- The choices picking a genre fills in, as a starting point. "custom" fills in none.
 -- Landscape and macro rank relative to the selection: the universal star steps of their sharpness
 -- modes are not measured yet. Landscape leaves blank frames alone: fog, snow and night sky are
--- nearly one colour on purpose.
+-- nearly one colour on purpose. Wildlife finds the animal with the detector and scores it
+-- (subject & motion), ranked relative: that mode's universal steps were set on cars. The subject
+-- only acts in the detector sharpness modes, so landscape and macro keep the default.
 M.GENRE_MODES = {
-    landscape = { rank_mode = "relative", sharp_mode = "tiles_uniformity", exp_mode = "strict", keep_mode = "single_best", blank_share = "off" },
-    portrait = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "subject_only", keep_mode = "portrait_mode", blank_share = "95" },
-    events = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "whole_frame", keep_mode = "portrait_mode", blank_share = "95" },
-    street = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "whole_frame", keep_mode = "portrait_mode", blank_share = "95" },
-    sport = { rank_mode = "universal", sharp_mode = "motion_aware", exp_mode = "whole_frame", keep_mode = "dynamic_burst", blank_share = "95" },
-    wildlife = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "subject_only", keep_mode = "dynamic_burst", blank_share = "95" },
-    macro = { rank_mode = "relative", sharp_mode = "peak", exp_mode = "whole_frame", keep_mode = "keep_all", blank_share = "95" },
+    landscape = { rank_mode = "relative", sharp_mode = "tiles_uniformity", exp_mode = "strict", keep_mode = "single_best", blank_share = "off", subject_kind = "vehicle" },
+    portrait = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "subject_only", keep_mode = "portrait_mode", blank_share = "95", subject_kind = "person" },
+    events = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "whole_frame", keep_mode = "portrait_mode", blank_share = "95", subject_kind = "person" },
+    street = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "whole_frame", keep_mode = "portrait_mode", blank_share = "95", subject_kind = "person" },
+    sport = { rank_mode = "universal", sharp_mode = "motion_aware", exp_mode = "whole_frame", keep_mode = "dynamic_burst", blank_share = "95", subject_kind = "vehicle" },
+    wildlife = { rank_mode = "relative", sharp_mode = "motion_aware", exp_mode = "subject_only", keep_mode = "dynamic_burst", blank_share = "95", subject_kind = "animal" },
+    macro = { rank_mode = "relative", sharp_mode = "peak", exp_mode = "whole_frame", keep_mode = "keep_all", blank_share = "95", subject_kind = "vehicle" },
 }
 
 -- Genres whose bursts have their sharpness mode switched by shutter and aperture (the scorer's
@@ -285,19 +289,21 @@ M.GENRE_MODES = {
 M.GENRE_READS_EXIF = { sport = true, custom = true }
 
 -- Options only some shoots use, by preset key: the genres that show the option and the
--- sharpness modes that act on it. A key not listed here is always shown.
+-- sharpness modes that act on it. `subject` names the only subject the option works for: with
+-- another one it is hidden and not passed to the scorer. A key not listed here is always shown.
 -- Order: page order (M.PANEL_PAGES), so the table reads as the panel does.
 local VEHICLE_SHARPS = { "sam_subject", "motion_aware" }
 M.OPTION_FOR = {
-    keep_angles = { genres = { "sport" }, sharps = { "motion_aware" } },
+    subject_kind = { genres = {}, sharps = VEHICLE_SHARPS },
+    keep_angles = { genres = { "sport" }, sharps = { "motion_aware" }, subject = "vehicle" },
     motion_look = { genres = { "sport" }, sharps = { "motion_aware" } },
-    number_reads = { genres = { "sport" }, sharps = VEHICLE_SHARPS },
+    number_reads = { genres = { "sport" }, sharps = VEHICLE_SHARPS, subject = "vehicle" },
     sharp_judge = { genres = { "sport" }, sharps = { "motion_aware" } },
     penalise_eyes_closed = { genres = { "portrait", "events" }, sharps = { "face_detect" } },
     penalise_cut_off = { genres = { "sport" }, sharps = { "motion_aware" } },
     penalise_blocked = { genres = { "sport" }, sharps = { "motion_aware" } },
     no_vehicle_leave = { genres = { "sport" }, sharps = VEHICLE_SHARPS },
-    car_boxes_only = { genres = { "sport" }, sharps = VEHICLE_SHARPS },
+    car_boxes_only = { genres = { "sport" }, sharps = VEHICLE_SHARPS, subject = "vehicle" },
     tag_eyes_closed = { genres = { "portrait", "events" }, sharps = { "face_detect" } },
     tag_cut_off = { genres = { "sport" }, sharps = { "motion_aware" } },
     tag_blocked = { genres = { "sport" }, sharps = { "motion_aware" } },
@@ -306,12 +312,16 @@ M.OPTION_FOR = {
     tag_scored = { genres = { "sport" }, sharps = { "sam_subject" } },
 }
 
--- True when the panel shows option `key` for genre and sharp_mode: always for an unlisted key and
--- for the "custom" genre, else when the genre lists it or the sharpness mode acts on it, so an
--- option the run uses is never hidden.
-function M.option_shown(key, genre, sharp_mode)
+-- True when the panel shows option `key` for genre, sharp_mode and subject_kind (nil = vehicle):
+-- always for an unlisted key; never for an option made for another subject; else for the
+-- "custom" genre, a genre that lists it or a sharpness mode that acts on it, so an option the
+-- run uses is never hidden.
+M.OPTION_KEYS = { genre = true, sharp_mode = true, subject_kind = true } -- the choices option_shown reads
+function M.option_shown(key, genre, sharp_mode, subject_kind)
     local option = M.OPTION_FOR[key]
-    if not option or genre == "custom" then return true end
+    if not option then return true end
+    if option.subject and option.subject ~= (subject_kind or "vehicle") then return false end
+    if genre == "custom" then return true end
     for _, g in ipairs(option.genres) do
         if g == genre then return true end
     end
@@ -353,6 +363,7 @@ M.PRESET_SCHEMA = {
     { key = "genre", kind = "choice", choices = genre_opts, default = "landscape" },
     { key = "rank_mode", kind = "choice", choices = rank_opts, default = "relative" },
     { key = "sharp_mode", kind = "choice", choices = sharp_opts, default = "tiles_uniformity" },
+    { key = "subject_kind", kind = "choice", choices = subject_opts, default = "vehicle" },
     { key = "exp_mode", kind = "choice", choices = exp_opts, default = "strict" },
     { key = "keep_mode", kind = "choice", choices = keep_opts, default = "single_best" },
     { key = "keep_margin", kind = "choice", choices = keep_margin_opts, default = "off" },
@@ -403,7 +414,7 @@ for _, f in ipairs(M.PRESET_SCHEMA) do
     if f.key:sub(1, 4) == "tag_" then tag_keys[#tag_keys + 1] = f.key end
 end
 M.PANEL_PAGES = {
-    { number = 1, title = "Scoring", keys = { "genre", "rank_mode", "sharp_mode", "exp_mode", "keep_mode",
+    { number = 1, title = "Scoring", keys = { "genre", "rank_mode", "sharp_mode", "subject_kind", "exp_mode", "keep_mode",
         "keep_margin", "spread_keepers", "keep_angles", "motion_look", "number_reads", "sharp_judge", "non_keeper",
         "reject_cap", "star_scale", "star_slope", "first_picks" } },
     { number = 2, title = "Bursts", keys = { "group_native", "group_tag_1", "group_tag_2", "group_tag_3" } },
@@ -438,10 +449,10 @@ M.TAG_TOGGLES = {
       when = "Motorsport sharpness with a vehicle detector only: a nearer vehicle covers over a quarter of the car. Not when every frame of the burst is blocked." },
     { key = "blank", label = "Blank", kind = "output", writes = { "Blank" },
       when = "Nearly the whole frame is one flat colour (lens cap, black barrier, blown sky, fog), judged by the blank frames setting. Always rejected, even when every frame of the burst is blank." },
-    { key = "subject_guessed", label = "Subject guessed", kind = "check", writes = { "Subject|Vehicle|Guessed" },
-      when = "Subject tracking (SAM) only. The vehicle detector found nothing, so SAM got the guessed subject point: check these frames by hand." },
-    { key = "subject", label = "Subject", kind = "diag", writes = { "Subject|Vehicle|Detected" },
-      when = "Subject tracking (SAM) only. Detected: the vehicle detector found the car SAM was pointed at." },
+    { key = "subject_guessed", label = "Subject guessed", kind = "check", writes = { "Subject|Vehicle|Guessed", "Subject|Person|Guessed", "Subject|Animal|Guessed" },
+      when = "Subject tracking (SAM) only. The detector found no vehicle, person or animal (the Subject setting), so SAM got the guessed subject point: check these frames by hand." },
+    { key = "subject", label = "Subject", kind = "diag", writes = { "Subject|Vehicle|Detected", "Subject|Person|Detected", "Subject|Animal|Detected" },
+      when = "Subject tracking (SAM) only. Detected: the detector found the vehicle, person or animal (the Subject setting) SAM was pointed at." },
     { key = "technique", label = "Technique", kind = "diag", writes = { "Technique|Panning", "Technique|Shallow DoF", "Technique|Motion Blur", "Technique|Missed Pan", "Technique|Zoom Burst", "Technique|Creative Burst" },
       when = "Sport and custom genres only: the burst's EXIF switched its sharpness mode, panning at 1/125 s or slower, shallow DoF at f/4 or wider. Motorsport mode tags each frame instead: Panning (car sharp, background streaked), Motion Blur (whole frame blurred in one line), Missed Pan (car blurred across the pan), Zoom Burst (streaks run out from the frame centre). Creative Burst: most of the burst is zoom bursts or motion blur at 1/8 s or slower, so none of it is rejected as cut off or far behind." },
     { key = "scored", label = "Scored", kind = "diag", writes = { "Scored|Masked", "Scored|Subject bias" },
@@ -578,11 +589,11 @@ new_run_paths()
 -- Per-frame scores reused across runs; tmp_dir is wiped, the config dir isn't.
 local CACHE_PATH = dt.configuration.config_dir .. "/assisted_culling/scores.sqlite"
 
--- `--detector <model> --detections <shared cache>`, plus `--car-boxes <tagging's file>` when
--- the "Only car boxes" setting is on.
+-- `--subject <kind> --detector <model> --detections <shared cache>`, plus `--car-boxes <tagging's
+-- file>` when the "Only car boxes" setting is on and the subject is vehicles.
 local function detector_argv(detector, settings)
-    local argv = { "--detector", detector, "--detections", C.detections_path(dt) }
-    if settings.car_boxes_only then
+    local argv = { "--subject", settings.subject_kind or "vehicle", "--detector", detector, "--detections", C.detections_path(dt) }
+    if settings.car_boxes_only and M.option_shown("car_boxes_only", "custom", nil, settings.subject_kind) then
         table.move({ "--car-boxes", (M.car_boxes_path(dt.configuration.config_dir,
             dt.preferences.read("assisted_tagging", "last_collection", "string"))) }, 1, 2, #argv + 1, argv)
     end
@@ -1302,13 +1313,15 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
         if not M.GENRE_READS_EXIF[settings.genre] then argv[#argv + 1] = "--no-exif-technique" end
         if settings.no_vehicle_leave then argv[#argv + 1] = "--no-vehicle-leave" end
         if settings.spread_keepers then argv[#argv + 1] = "--spread-keepers" end
-        if settings.keep_angles then argv[#argv + 1] = "--keep-angles" end
+        if settings.keep_angles and M.option_shown("keep_angles", "custom", nil, settings.subject_kind) then
+            argv[#argv + 1] = "--keep-angles"
+        end
         if settings.motion_look then argv[#argv + 1] = "--motion-look" end
         if settings.star_slope then argv[#argv + 1] = "--star-slope" end
         if tonumber(settings.first_picks) then
             table.move({ "--first-picks", settings.first_picks }, 1, 2, #argv + 1, argv)
         end
-        if settings.number_reads and M.option_shown("number_reads", settings.genre, sharp_mode) then
+        if settings.number_reads and M.option_shown("number_reads", settings.genre, sharp_mode, settings.subject_kind) then
             table.move({ "--number-reads", (M.car_boxes_path(dt.configuration.config_dir,
                 dt.preferences.read("assisted_tagging", "last_collection", "string"))) }, 1, 2, #argv + 1, argv)
         end
@@ -1455,7 +1468,7 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
                 and (diag:find(";Why|Far behind;", 1, true) ~= nil
                     or diag:find(";Why|Blank;", 1, true) ~= nil)
             if rejected then stats.rejected = stats.rejected + 1 end
-            local guessed = diag:find(";Subject|Vehicle|Guessed;", 1, true) ~= nil
+            local guessed = diag:find(";Subject|[^;|]+|Guessed;") ~= nil
             local close_call = diag:find(";Why|Close call;", 1, true) ~= nil
             local no_vehicle = diag:find(";Why|No vehicle;", 1, true) ~= nil
             if guessed then stats.guessed = stats.guessed + 1 end
@@ -1793,7 +1806,7 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
             end
             if #close_ids > 0 then alerts.add(string.format("%s in close calls: check both frames.", C.count(#close_ids, "image")), close_ids) end
             if #no_vehicle_ids > 0 then
-                alerts.add(string.format("%s left unrated (no vehicle found): rate them by hand.", C.count(#no_vehicle_ids, "image")), no_vehicle_ids)
+                alerts.add(string.format("%s left unrated (no subject found): rate them by hand.", C.count(#no_vehicle_ids, "image")), no_vehicle_ids)
             end
             if failed_total > 0 then alerts.add(string.format("%d images couldn't be updated (see log).", failed_total)) end
             if n_skipped > 0 then alerts.add(string.format("%d images unreadable (see log).", n_skipped)) end
@@ -2245,7 +2258,7 @@ local function install_panel()
         shown[key] = value
         local i = index_of(M.CHOICES[key], value)
         if combos[key].selected ~= i then combos[key].selected = i end
-        if show_options and (key == "genre" or key == "sharp_mode") then show_options() end
+        if show_options and M.OPTION_KEYS[key] then show_options() end
     end
 
     local function on_choice(key)
@@ -2256,7 +2269,7 @@ local function install_panel()
             if key == "genre" then
                 for k, v in pairs(M.GENRE_MODES[value] or {}) do show_choice(k, v) end
             end
-            if key == "genre" or key == "sharp_mode" then show_options() end
+            if M.OPTION_KEYS[key] then show_options() end
             changed()
         end
     end
@@ -2274,7 +2287,7 @@ local function install_panel()
     end
 
     local genre_combo = choice_combo("genre", _("Genre"),
-        _("What you are shooting. Picking a genre fills in ranking mode, sharpness, exposure, keepers and blank frames as a starting point, and hides the options that genre never uses (vehicle options outside sport, eyes closed outside portrait and events). Changing them afterwards keeps the genre. An option the picked sharpness mode acts on is shown whatever the genre.\nOnly sport and custom read a technique from shutter and aperture (a pan at 1/125 s or slower, shallow DoF at f/4 or wider) and switch the burst's sharpness mode for it.\ncustom: fills in nothing and shows every option."),
+        _("What you are shooting. Picking a genre fills in ranking mode, sharpness, subject, exposure, keepers and blank frames as a starting point, and hides the options that genre never uses (vehicle options outside sport, eyes closed outside portrait and events). Changing them afterwards keeps the genre. An option the picked sharpness mode acts on is shown whatever the genre.\nOnly sport and custom read a technique from shutter and aperture (a pan at 1/125 s or slower, shallow DoF at f/4 or wider) and switch the burst's sharpness mode for it.\ncustom: fills in nothing and shows every option."),
         { _("landscape"), _("portrait"), _("events"), _("street"), _("sport"), _("wildlife"), _("macro"), _("custom (every option)") })
 
     local rank_combo = choice_combo("rank_mode", _("Ranking Mode"),
@@ -2282,8 +2295,12 @@ local function install_panel()
         { _("universal absolute"), _("binary (keepers top)"), _("relative to selection") })
 
     local sharp_combo = choice_combo("sharp_mode", _("Sharpness"),
-        _("How sharpness is measured.\ncenter crop: the middle half of the frame only.\nedge-to-edge: scores the softest areas of the frame (ignoring plain sky), so a soft corner costs a frame.\nabsolute peak 1%: the sharpest 1% of edges anywhere in the frame, for a small sharp subject (macro).\nface & eyes: falls back to subject bias when no face is found; tags a frame Eyes Closed (one star lower) when a clear face shows no open eyes.\nsubject bias: a 3×3 grid weighted toward the centre, for a subject roughly mid-frame.\nsubject tracking (SAM): outlines the subject with darktable's AI mask model before scoring; slower than the rest, since each burst's top few frames go through the model.\nmotorsport: finds the car, scores it at full resolution so overcast light isn't punished, and reads each frame's motion. Good pans score higher (Panning), a whole frame blurred in one straight line is kept with its burst (Motion Blur), a car blurred across the pan scores lower (Missed Pan), streaks running out from the frame centre read as Zoom Burst."),
-        { _("center crop"), _("edge-to-edge uniformity"), _("absolute peak 1%"), _("face & eyes (OpenCV)"), _("subject bias (center-weighted)"), _("subject tracking (SAM)"), _("motorsport (subject & motion)") })
+        _("How sharpness is measured.\ncenter crop: the middle half of the frame only.\nedge-to-edge: scores the softest areas of the frame (ignoring plain sky), so a soft corner costs a frame.\nabsolute peak 1%: the sharpest 1% of edges anywhere in the frame, for a small sharp subject (macro).\nface & eyes: falls back to subject bias when no face is found; tags a frame Eyes Closed (one star lower) when a clear face shows no open eyes.\nsubject bias: a 3×3 grid weighted toward the centre, for a subject roughly mid-frame.\nsubject tracking (SAM): outlines the subject with darktable's AI mask model before scoring; slower than the rest, since each burst's top few frames go through the model.\nsubject & motion: finds the subject (a car, or a person or animal by the Subject setting), scores it at full resolution so overcast light isn't punished, and reads each frame's motion. Good pans score higher (Panning), a whole frame blurred in one straight line is kept with its burst (Motion Blur), a car blurred across the pan scores lower (Missed Pan), streaks running out from the frame centre read as Zoom Burst."),
+        { _("center crop"), _("edge-to-edge uniformity"), _("absolute peak 1%"), _("face & eyes (OpenCV)"), _("subject bias (center-weighted)"), _("subject tracking (SAM)"), _("subject & motion (motorsport, wildlife)") })
+
+    local subject_combo = choice_combo("subject_kind", _("Subject"),
+        _("What the detector looks for in subject & motion and subject tracking (SAM) sharpness. The most prominent one found (confidence × size) is the subject that is scored.\nvehicles: cars, motorcycles and trucks.\npeople: any person.\nanimals: birds, cats, dogs, horses, sheep, cows, elephants, bears, zebras and giraffes; an animal outside that list is not found, and its frame is scored on the centre third (subject & motion) or the guessed point (SAM).\nWith people or animals, Keep the Other Angles, the number-read tie-break and Only Car Boxes are hidden and not used.\nDefault: vehicles. The genre fills it in: people for portrait, events and street, animals for wildlife."),
+        { _("vehicles"), _("people"), _("animals") })
 
     local exp_combo = choice_combo("exp_mode", _("Exposure"),
         _("Flags clipped highlights or shadows (Overexposed / Underexposed tag, one star lower; the penalty can be turned off on the penalties & speed page).\nwhole frame: flags a frame with over 2% of it clipped.\nsubject only: the same, ignoring the top fifth of the frame (sky).\nstrict histogram: flags from 1% of the frame at or near clipping.\nignore exposure: no exposure flags."),
@@ -2388,10 +2405,10 @@ local function install_panel()
     option_checks[#option_checks + 1] = choice_combo("blank_share", _("Blank Frames"),
         _("Rejects a frame when at least this share of it is one flat colour (lens cap, black barrier, blown sky, fog), and tags it Blank and Why|Blank. It is never a keeper, even when the whole burst is blank. A dark frame with lit headlights is not blank.\nDefault: off for landscape (fog, snow and night sky are nearly one colour on purpose), 95% for the other genres. Pick off to rate blank frames like any other."),
         { _("off"), _("99% one colour"), _("97% one colour"), _("95% one colour"), _("90% one colour") })
-    local vehicles_label = new_widget("section_label") { label = _("Vehicles") }
+    local vehicles_label = new_widget("section_label") { label = _("Subject Detector") }
     option_checks[#option_checks + 1] = vehicles_label
-    option_checks[#option_checks + 1] = check("no_vehicle_leave", _("Leave Frames with No Vehicle"),
-        _("Motorsport and subject tracking (SAM) sharpness only, when the vehicle detector is installed. A frame where it finds no car is never a keeper, keeps its rating and gets Why|No vehicle, instead of being scored on the centre of the frame. A burst with no car in any frame is left alone.\nDefault: off. Turn on for car shoots once you've checked a run's No vehicle frames really are empty."))
+    option_checks[#option_checks + 1] = check("no_vehicle_leave", _("Leave Frames with No Subject"),
+        _("Subject & motion and subject tracking (SAM) sharpness only, when the detector is installed. A frame where it finds no subject (a vehicle, person or animal, by the Subject setting) is never a keeper, keeps its rating and gets Why|No vehicle (the tag keeps that name for every subject), instead of being scored on the centre of the frame. A burst with no subject in any frame is left alone.\nDefault: off. Turn on once you've checked a run's No vehicle frames really are empty."))
     option_checks[#option_checks + 1] = check("car_boxes_only", _("Only Car Boxes (From Tagging)"),
         _("Motorsport and subject tracking (SAM) sharpness only, when the vehicle detector is installed. Once Assisted Tagging has run on these images with its car check, sharpness is judged only on the boxes it kept as cars, so a marshal, shed or railing box is never the subject. A frame whose boxes it all dropped counts as no vehicle. Images tagging hasn't run on, or that changed since, use every detector box.\nDefault: on. Turn off to judge every detector box."))
 
@@ -2584,7 +2601,7 @@ local function install_panel()
     local close_calls_label = new_widget("section_label") { label = _("Close Calls (Best Frame That Lost Within 5% of the Last Keeper)") }
     local page_widgets = {
         { new_widget("section_label") { label = _("How Frames Are Scored") },
-          genre_combo, rank_combo, sharp_combo, exp_combo,
+          genre_combo, rank_combo, sharp_combo, subject_combo, exp_combo,
           new_widget("section_label") { label = _("Keepers per Burst") },
           keep_combo, keep_margin_combo,
           check("spread_keepers", _("Spread Keepers Over the Burst"),
@@ -2613,18 +2630,18 @@ local function install_panel()
           new_widget("section_label") { label = _("Undo") },
           clear_button, restore_button, reset_button },
     }
-    -- Shows each M.OPTION_FOR check button the genre or sharpness mode calls for and hides the
+    -- Shows each M.OPTION_FOR widget the genre, sharpness mode and subject call for and hides the
     -- rest; a heading shows while one of its options does. Hidden options keep their values.
     local headings = { { widget = close_calls_label, keys = { "number_reads", "sharp_judge" } },
         { widget = vehicles_label, keys = { "no_vehicle_leave", "car_boxes_only" } }, table.unpack(tag_headings) }
     show_options = function()
         for key in pairs(M.OPTION_FOR) do
-            checks[key].visible = M.option_shown(key, shown.genre, shown.sharp_mode)
+            (checks[key] or combos[key]).visible = M.option_shown(key, shown.genre, shown.sharp_mode, shown.subject_kind)
         end
         for _, heading in ipairs(headings) do
             local any = false
             for _, key in ipairs(heading.keys) do
-                any = any or M.option_shown(key, shown.genre, shown.sharp_mode)
+                any = any or M.option_shown(key, shown.genre, shown.sharp_mode, shown.subject_kind)
             end
             heading.widget.visible = any
         end

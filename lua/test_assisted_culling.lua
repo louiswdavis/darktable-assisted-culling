@@ -465,12 +465,20 @@ local reads_exif = {}
 for _, genre in ipairs(C.CHOICES.genre) do
     if C.GENRE_READS_EXIF[genre] then reads_exif[#reads_exif + 1] = genre end
 end
+local subjects = {}
+for _, genre in ipairs(C.CHOICES.genre) do
+    subjects[#subjects + 1] = genre .. "=" .. tostring((C.GENRE_MODES[genre] or {}).subject_kind)
+end
+check("genres: the subject each fills in", table.concat(subjects, " "),
+    "landscape=vehicle portrait=person events=person street=person sport=vehicle wildlife=animal macro=vehicle custom=nil")
+check("subjects: in panel order, the default first", table.concat(C.CHOICES.subject_kind, " "), "vehicle person animal")
 check("genres: only sport and custom read a technique from EXIF", table.concat(reads_exif, " "), "sport custom")
 -- which options each genre shows (C.OPTION_FOR), with the sharpness mode that genre fills in
-local function shown_for(genre, sharp_mode)
+local function shown_for(genre, sharp_mode, subject_kind)
     local keys = {}
     for key in pairs(C.OPTION_FOR) do
-        if C.option_shown(key, genre, sharp_mode or C.GENRE_MODES[genre].sharp_mode) then keys[#keys + 1] = key end
+        local modes = C.GENRE_MODES[genre] or {}
+        if C.option_shown(key, genre, sharp_mode or modes.sharp_mode, subject_kind or modes.subject_kind) then keys[#keys + 1] = key end
     end
     table.sort(keys)
     return table.concat(keys, " ")
@@ -488,29 +496,34 @@ check("genres: in panel order, custom last", table.concat(C.CHOICES.genre, " "),
 local unfilled = {}
 for _, genre in ipairs(C.CHOICES.genre) do
     local modes = C.GENRE_MODES[genre] or {}
-    for _, key in ipairs({ "rank_mode", "sharp_mode", "exp_mode", "keep_mode", "blank_share" }) do
+    for _, key in ipairs({ "rank_mode", "sharp_mode", "exp_mode", "keep_mode", "blank_share", "subject_kind" }) do
         local known = false
         for _, v in ipairs(C.CHOICES[key]) do known = known or v == modes[key] end
         if genre ~= "custom" and not known then unfilled[#unfilled + 1] = genre .. "." .. key end
     end
 end
-check("genres: each fills in five known choices", table.concat(unfilled, " "), "")
+check("genres: each fills in six known choices", table.concat(unfilled, " "), "")
 check("genre modes: wildlife", string.format("%s %s %s", C.GENRE_MODES.wildlife.sharp_mode, C.GENRE_MODES.wildlife.exp_mode, C.GENRE_MODES.wildlife.keep_mode),
-    "subject_focus subject_only dynamic_burst")
+    "motion_aware subject_only dynamic_burst")
 check("genre modes: street", string.format("%s %s %s", C.GENRE_MODES.street.sharp_mode, C.GENRE_MODES.street.exp_mode, C.GENRE_MODES.street.keep_mode),
     "subject_focus whole_frame portrait_mode")
 check("genre modes: events", string.format("%s %s %s", C.GENRE_MODES.events.sharp_mode, C.GENRE_MODES.events.exp_mode, C.GENRE_MODES.events.keep_mode),
     "face_detect whole_frame portrait_mode")
 check("option_shown: landscape shows no genre option", shown_for("landscape"), "")
-check("option_shown: wildlife and street show no genre option", shown_for("wildlife") .. shown_for("street"), "")
+check("option_shown: street shows no genre option", shown_for("street"), "")
+check("option_shown: wildlife shows the detector options, none of the vehicle-only ones",
+    shown_for("wildlife"), "motion_look no_vehicle_leave penalise_blocked penalise_cut_off sharp_judge subject_kind tag_blocked tag_cut_off")
+check("option_shown: custom hides the vehicle-only options for another subject",
+    string.format("%s %s %s %s", C.option_shown("keep_angles", "custom", "motion_aware", "animal"), C.option_shown("number_reads", "custom", "motion_aware", "person"),
+        C.option_shown("car_boxes_only", "custom", "motion_aware", "animal"), C.option_shown("keep_angles", "custom", "motion_aware", nil)), "false false false true")
 check("option_shown: events shows the eyes closed options", shown_for("events"), "penalise_eyes_closed tag_eyes_closed")
 check("option_shown: macro shows no genre option", shown_for("macro"), "")
 check("option_shown: portrait shows the eyes closed options", shown_for("portrait"), "penalise_eyes_closed tag_eyes_closed")
 check("option_shown: sport shows the vehicle options",
-    shown_for("sport"), "car_boxes_only keep_angles motion_look no_vehicle_leave number_reads penalise_blocked penalise_cut_off sharp_judge tag_blocked tag_cut_off tag_scored tag_subject tag_subject_guessed")
+    shown_for("sport"), "car_boxes_only keep_angles motion_look no_vehicle_leave number_reads penalise_blocked penalise_cut_off sharp_judge subject_kind tag_blocked tag_cut_off tag_scored tag_subject tag_subject_guessed")
 check("option_shown: custom shows every option", shown_for("custom", "center"), table.concat(option_keys, " "))
 check("option_shown: a sharpness mode shows what it acts on, whatever the genre",
-    shown_for("landscape", "sam_subject"), "car_boxes_only no_vehicle_leave number_reads tag_scored tag_subject tag_subject_guessed")
+    shown_for("landscape", "sam_subject"), "car_boxes_only no_vehicle_leave number_reads subject_kind tag_scored tag_subject tag_subject_guessed")
 check("option_shown: an unlisted option is always shown", C.option_shown("spread_keepers", "landscape", "center"), true)
 check("preset schema: a label for a choice falls back",
     C.preset_merge(C.PRESET_SCHEMA, { sharp_mode = "face & eyes (OpenCV)" }).sharp_mode, "tiles_uniformity")
