@@ -177,9 +177,11 @@ ok   genre landscape: eyes closed is hidden
 ok   genre landscape: an option every genre uses is never hidden
 ok   genre: changing a mode keeps the genre
 ok   genre landscape: the hidden number-read tie-break is not passed to the scorer
+ok   genre landscape: shutter and aperture never switch the sharpness mode, blank frames are left alone
 ok   genre landscape, motorsport sharpness: the genre stays and the options it acts on are shown
 ok   genre portrait: eyes closed is shown, vehicle options are hidden
 ok   genre sport: vehicle options are shown
+ok   genre sport: the technique is read from EXIF and blank frames are rejected at 95%
 ok   Run page: model runs only, main button first
 ok   Tools page: explain, then Undo
 all passed

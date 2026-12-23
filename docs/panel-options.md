@@ -25,7 +25,8 @@ Page 1 has four headings: **How Frames Are Scored** (genre, ranking mode, sharpn
 
 The genre says what you are shooting. It does two things:
 
-- **Fills in a starting point.** Picking any genre but *custom* sets four of the options below in one click. Changing any of them afterwards keeps the genre. Genres never change *Non-Keepers*.
+- **Fills in a starting point.** Picking any genre but *custom* sets the four options below and *Blank Frames* in one click. Changing any of them afterwards keeps the genre. Genres never change *Non-Keepers*.
+- **Decides whether shutter and aperture switch the sharpness mode.** Only *sport* and *custom* read a technique from EXIF, see [Shooting intent from EXIF](#shooting-intent-from-exif). In the other genres a slow shutter is a tripod or low light and a wide aperture is a night sky, so every burst is scored in the sharpness mode you picked.
 - **Decides which options are shown.** Options a genre never uses are hidden on every page, with their headings, and keep their values:
 
 | Options | Shown for genre | Also shown for sharpness |
@@ -37,15 +38,17 @@ The genre says what you are shooting. It does two things:
 
 An option the picked sharpness mode acts on is shown whatever the genre, so nothing a run uses is hidden. The number-read tie-break only runs while it is shown. *custom (every option)* fills in nothing and shows everything. A [preset](#presets) saves the genre along with everything else.
 
-| Genre | Ranking mode | Sharpness | Exposure | Keepers |
-|--------|--------------|-----------|----------|---------|
-| landscape | universal absolute | edge-to-edge uniformity | strict histogram | single best only |
-| portrait | universal absolute | face & eyes (OpenCV) | subject only (ignore sky) | portrait (1 or 2) |
-| events | universal absolute | face & eyes (OpenCV) | whole frame | portrait (1 or 2) |
-| street | universal absolute | subject bias (center-weighted) | whole frame | portrait (1 or 2) |
-| sport | universal absolute | motorsport (subject & motion) | whole frame | dynamic (1 to 5) |
-| wildlife | universal absolute | subject bias (center-weighted) | subject only (ignore sky) | dynamic (1 to 5) |
-| macro | universal absolute | absolute peak 1% | whole frame | keep all (focus stack) |
+| Genre | Ranking mode | Sharpness | Exposure | Keepers | Blank frames |
+|--------|--------------|-----------|----------|---------|--------------|
+| landscape | relative to selection | edge-to-edge uniformity | strict histogram | single best only | off |
+| portrait | universal absolute | face & eyes (OpenCV) | subject only (ignore sky) | portrait (1 or 2) | 95% |
+| events | universal absolute | face & eyes (OpenCV) | whole frame | portrait (1 or 2) | 95% |
+| street | universal absolute | subject bias (center-weighted) | whole frame | portrait (1 or 2) | 95% |
+| sport | universal absolute | motorsport (subject & motion) | whole frame | dynamic (1 to 5) | 95% |
+| wildlife | universal absolute | subject bias (center-weighted) | subject only (ignore sky) | dynamic (1 to 5) | 95% |
+| macro | relative to selection | absolute peak 1% | whole frame | keep all (focus stack) | 95% |
+
+*landscape* and *macro* rank relative to the selection because the universal star steps of their sharpness modes are first guesses, not measured on real shoots. *landscape* leaves blank frames alone: fog, snow and night sky are nearly one colour on purpose.
 
 *sport* uses *motorsport (subject & motion)*. It works without any model; with the [vehicle detector](#vehicle-detector) installed it scores the car itself instead of the centre third. Its scores sit on their own scale, so *relative to selection* ranking is the safer choice until the universal tiers are tuned on a real shoot.
 
@@ -88,7 +91,7 @@ How each frame's focus is measured. Every mode except *motorsport* scores a copy
 
 #### Shooting intent from EXIF
 
-Two settings tell the scorer a soft background or soft edges were on purpose. Each burst is judged on its median shutter speed and aperture, so all its frames are scored the same way. Frames without EXIF are left out of the median.
+*sport* and *custom* genres only; the other genres score every burst in the sharpness mode picked. Two settings tell the scorer a soft background or soft edges were on purpose. Each burst is judged on its median shutter speed and aperture, so all its frames are scored the same way. Frames without EXIF are left out of the median.
 
 - **Panning** (1/125 s or slower) in *subject bias*: only the sharpest patch counts. The usual small credit for an evenly sharp frame is dropped, since a pan's background is meant to be streaked. *Edge-to-edge uniformity* ignores shutter speed, because a slow shutter there is usually a tripod landscape.
 - **Shallow depth of field** (f/4 or wider) in *edge-to-edge uniformity*: the burst is scored with *subject bias* instead, so wide-open shots with soft corners aren't penalised for them.
@@ -180,7 +183,7 @@ Four headings: **Speed**, **Penalties (Each Lowers Stars by One)**, **Blank Fram
 
 - **Apply Ratings While Scoring** (default off). Applies results as they arrive instead of all at the end. Faster on big batches, but darktable's UI shares the CPU with the scorer; turn off if it lags. No effect with *First Picks* on.
 - **Fast JPEG Decoding** (default on). Decodes JPEGs and raw previews at reduced size. Several times faster; scores shift slightly, which matters little since keepers are ranked within each burst. It speeds up the whole-frame checks only: with *motorsport* sharpness, each frame is still decoded once more at full size to cut the car, so that mode gains less.
-- **Blank Frames** (off, 99%, 97%, 95%, 90% one colour; default 95%). A frame at least this share one flat colour is tagged `Blank` and rejected. Off rates blank frames like any other.
+- **Blank Frames** (off, 99%, 97%, 95%, 90% one colour; default off, the landscape genre's value; the other genres fill in 95%). A frame at least this share one flat colour is tagged `Blank` and rejected. Off rates blank frames like any other.
 - ***Flag* lowers stars** (default on, one per flag). Off = that flag never costs stars; it's still tagged if its tag switch is on. See [Flags cost stars](usage.md#flags-cost-stars-never-the-keeper).
 - **Leave Frames with No Vehicle** (default off). *Motorsport* and *subject tracking (SAM)* sharpness with the [vehicle detector](#vehicle-detector) installed: a frame where it finds no car is never a keeper, keeps its rating and gets `Why|No vehicle`. A burst with no car in any frame is left alone.
 - **Only Car Boxes (From Tagging)** (default on). In *motorsport* and *subject tracking (SAM)* sharpness with the [vehicle detector](#vehicle-detector) installed, sharpness and framing use only the detector boxes that the tagging plugin's last run kept as cars. See [Car boxes from tagging](#car-boxes-from-tagging).

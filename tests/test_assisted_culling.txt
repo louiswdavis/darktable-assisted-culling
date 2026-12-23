@@ -191,7 +191,7 @@ ok   TAG_TOGGLES: Why writes fifteen reasons, ending with far behind and not a f
 ok   preset schema: sharpness judge defaults off
 ok   preset schema: graded non-keepers can be picked
 ok   preset schema: star strictness defaults to standard
-ok   preset schema: blank frames default to 95%
+ok   preset schema: blank frames default off, as the landscape template
 ok   preset schema: rejects per burst default to 2
 ok   preset schema: first picks default off
 ok   preset schema: an unknown star strictness falls back
@@ -199,10 +199,13 @@ ok   sharp modes: motorsport is offered
 ok   genre modes: sport uses motorsport sharpness
 ok   genre modes: portrait sharpness
 ok   genre modes: macro keepers
-ok   genre modes: the defaults are landscape's
+ok   genre modes: the template defaults are what its genre fills in
+ok   genre modes: landscape leaves blank frames alone, the others reject at 95%
+ok   genre modes: landscape and macro rank relative to the selection
+ok   genres: only sport and custom read a technique from EXIF
 ok   option_shown: every listed option is a preset key
 ok   genres: in panel order, custom last
-ok   genres: each fills in four known modes
+ok   genres: each fills in five known choices
 ok   genre modes: wildlife
 ok   genre modes: street
 ok   genre modes: events

@@ -970,8 +970,11 @@ check("genre: changing a mode keeps the genre", genre_combo.selected, 1)
 set_argument_checks(true)
 jpeg1.rating, jpeg2.rating = 0, 0
 click("Cull Selection", { jpeg1, jpeg2 })
+local landscape_argv = table.concat(PYTHON.runs[1].argv, " ")
 check("genre landscape: the hidden number-read tie-break is not passed to the scorer",
-    table.concat(PYTHON.runs[1].argv, " "):find("--number-reads", 1, true), nil)
+    landscape_argv:find("--number-reads", 1, true), nil)
+check("genre landscape: shutter and aperture never switch the sharpness mode, blank frames are left alone",
+    string.format("%s %s", landscape_argv:find("--no-exif-technique", 1, true) ~= nil, landscape_argv:match("%-%-blank%-share (%S+)")), "true 0.0")
 set_argument_checks(false)
 pick(sharp_combo, 7) -- motorsport (subject & motion)
 check("genre landscape, motorsport sharpness: the genre stays and the options it acts on are shown",
@@ -981,6 +984,11 @@ check("genre portrait: eyes closed is shown, vehicle options are hidden",
     tostring(visible("check_button", "Eyes Closed Lowers Stars")) .. " " .. vehicle_options(), "true false false false false false")
 pick(genre_combo, 5) -- sport
 check("genre sport: vehicle options are shown", vehicle_options(), "true true true true true")
+jpeg1.rating, jpeg2.rating = 0, 0
+click("Cull Selection", { jpeg1, jpeg2 })
+local sport_argv = table.concat(PYTHON.runs[1].argv, " ")
+check("genre sport: the technique is read from EXIF and blank frames are rejected at 95%",
+    string.format("%s %s", sport_argv:find("--no-exif-technique", 1, true) ~= nil, sport_argv:match("%-%-blank%-share (%S+)")), "false 0.95")
 pick(genre_combo, 1)
 
 -- the box below the page button titled `title` (C.paged_sections: button, body, button, body…)

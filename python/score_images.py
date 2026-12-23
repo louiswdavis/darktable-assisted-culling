@@ -1633,7 +1633,8 @@ def score_manifest(manifest, args, cache, detections):
             picks = candidates_of.setdefault(burst_id, set())
             if shortlisted == "1":
                 picks.add(image_id)
-    mode_of = {b: burst_sharp_mode(args.sharp_mode, *exif_of[b]) for b in burst_groups}
+    no_exif = getattr(args, "no_exif_technique", False)
+    mode_of = {b: args.sharp_mode if no_exif else burst_sharp_mode(args.sharp_mode, *exif_of[b]) for b in burst_groups}
 
     total_bursts = len(burst_groups)
 
@@ -1999,6 +2000,9 @@ if __name__ == "__main__":
                              "ranking) and the steps graded non-keepers drop by: above 1 is stricter, below 1 more generous")
     parser.add_argument("--keep-margin", default=0.0, type=float,
                         help="Also keep every eligible frame scoring at least this share of its burst's best (0 = off)")
+    parser.add_argument("--no-exif-technique", action="store_true",
+                        help="Score every burst in --sharp-mode: shutter and aperture never switch it "
+                             "(burst_sharp_mode), for genres where a slow shutter is not a pan")
     parser.add_argument("--spread-keepers", action="store_true",
                         help="Keep one frame per equal time slice of each burst instead of the top frames by "
                              "score, where the slice's best scores at least CLOSE_CALL_SHARE of the burst's best")

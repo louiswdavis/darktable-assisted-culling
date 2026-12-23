@@ -370,7 +370,7 @@ require("test_preset_block")(C, check)
 local cd = C.preset_defaults(C.PRESET_SCHEMA)
 check("preset schema: mode defaults", string.format("%s %s %s %s %s %s", cd.genre, cd.rank_mode, cd.sharp_mode,
     cd.exp_mode, cd.keep_mode, cd.non_keeper),
-    "landscape universal tiles_uniformity strict single_best leave")
+    "landscape relative tiles_uniformity strict single_best leave")
 check("preset schema: grouping defaults to native groups and no tag nodes",
     string.format("%s [%s] [%s] [%s]", tostring(cd.group_native), tostring(cd.group_tag_1), tostring(cd.group_tag_2),
         tostring(cd.group_tag_3)), "true [] [] []")
@@ -441,7 +441,7 @@ check("preset schema: sharpness judge defaults off", cd.sharp_judge, false)
 check("preset schema: graded non-keepers can be picked",
     C.preset_merge(C.PRESET_SCHEMA, { non_keeper = "graded" }).non_keeper, "graded")
 check("preset schema: star strictness defaults to standard", cd.star_scale, "1")
-check("preset schema: blank frames default to 95%", cd.blank_share, "95")
+check("preset schema: blank frames default off, as the landscape template", cd.blank_share, "off")
 check("preset schema: rejects per burst default to 2", cd.reject_cap, "2")
 check("preset schema: first picks default off", cd.first_picks, "off")
 check("preset schema: an unknown star strictness falls back",
@@ -452,8 +452,20 @@ check("sharp modes: motorsport is offered", has_motion, true)
 check("genre modes: sport uses motorsport sharpness", C.GENRE_MODES.sport.sharp_mode, "motion_aware")
 check("genre modes: portrait sharpness", C.GENRE_MODES.portrait.sharp_mode, "face_detect")
 check("genre modes: macro keepers", C.GENRE_MODES.macro.keep_mode, "keep_all")
-check("genre modes: the defaults are landscape's", string.format("%s %s", cd.genre, cd.sharp_mode),
-    "landscape " .. C.GENRE_MODES.landscape.sharp_mode)
+local off_landscape = {}
+for key, value in pairs(C.GENRE_MODES[cd.genre]) do
+    if cd[key] ~= value then off_landscape[#off_landscape + 1] = key end
+end
+check("genre modes: the template defaults are what its genre fills in", table.concat(off_landscape, " "), "")
+check("genre modes: landscape leaves blank frames alone, the others reject at 95%",
+    string.format("%s %s %s", C.GENRE_MODES.landscape.blank_share, C.GENRE_MODES.sport.blank_share, C.GENRE_MODES.wildlife.blank_share), "off 95 95")
+check("genre modes: landscape and macro rank relative to the selection",
+    string.format("%s %s %s", C.GENRE_MODES.landscape.rank_mode, C.GENRE_MODES.macro.rank_mode, C.GENRE_MODES.sport.rank_mode), "relative relative universal")
+local reads_exif = {}
+for _, genre in ipairs(C.CHOICES.genre) do
+    if C.GENRE_READS_EXIF[genre] then reads_exif[#reads_exif + 1] = genre end
+end
+check("genres: only sport and custom read a technique from EXIF", table.concat(reads_exif, " "), "sport custom")
 -- which options each genre shows (C.OPTION_FOR), with the sharpness mode that genre fills in
 local function shown_for(genre, sharp_mode)
     local keys = {}
@@ -476,13 +488,13 @@ check("genres: in panel order, custom last", table.concat(C.CHOICES.genre, " "),
 local unfilled = {}
 for _, genre in ipairs(C.CHOICES.genre) do
     local modes = C.GENRE_MODES[genre] or {}
-    for _, key in ipairs({ "rank_mode", "sharp_mode", "exp_mode", "keep_mode" }) do
+    for _, key in ipairs({ "rank_mode", "sharp_mode", "exp_mode", "keep_mode", "blank_share" }) do
         local known = false
         for _, v in ipairs(C.CHOICES[key]) do known = known or v == modes[key] end
         if genre ~= "custom" and not known then unfilled[#unfilled + 1] = genre .. "." .. key end
     end
 end
-check("genres: each fills in four known modes", table.concat(unfilled, " "), "")
+check("genres: each fills in five known choices", table.concat(unfilled, " "), "")
 check("genre modes: wildlife", string.format("%s %s %s", C.GENRE_MODES.wildlife.sharp_mode, C.GENRE_MODES.wildlife.exp_mode, C.GENRE_MODES.wildlife.keep_mode),
     "subject_focus subject_only dynamic_burst")
 check("genre modes: street", string.format("%s %s %s", C.GENRE_MODES.street.sharp_mode, C.GENRE_MODES.street.exp_mode, C.GENRE_MODES.street.keep_mode),

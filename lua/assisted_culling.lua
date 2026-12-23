@@ -265,16 +265,24 @@ M.CHOICES = { genre = genre_opts, rank_mode = rank_opts, sharp_mode = sharp_opts
     keep_mode = keep_opts, keep_margin = keep_margin_opts, non_keeper = nk_opts, reject_cap = reject_cap_opts,
     star_scale = star_scale_opts, blank_share = blank_share_opts, first_picks = first_picks_opts }
 
--- The four modes picking a genre fills in, as a starting point. "custom" fills in none.
+-- The choices picking a genre fills in, as a starting point. "custom" fills in none.
+-- Landscape and macro rank relative to the selection: the universal star steps of their sharpness
+-- modes are not measured yet. Landscape leaves blank frames alone: fog, snow and night sky are
+-- nearly one colour on purpose.
 M.GENRE_MODES = {
-    landscape = { rank_mode = "universal", sharp_mode = "tiles_uniformity", exp_mode = "strict", keep_mode = "single_best" },
-    portrait = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "subject_only", keep_mode = "portrait_mode" },
-    events = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "whole_frame", keep_mode = "portrait_mode" },
-    street = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "whole_frame", keep_mode = "portrait_mode" },
-    sport = { rank_mode = "universal", sharp_mode = "motion_aware", exp_mode = "whole_frame", keep_mode = "dynamic_burst" },
-    wildlife = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "subject_only", keep_mode = "dynamic_burst" },
-    macro = { rank_mode = "universal", sharp_mode = "peak", exp_mode = "whole_frame", keep_mode = "keep_all" },
+    landscape = { rank_mode = "relative", sharp_mode = "tiles_uniformity", exp_mode = "strict", keep_mode = "single_best", blank_share = "off" },
+    portrait = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "subject_only", keep_mode = "portrait_mode", blank_share = "95" },
+    events = { rank_mode = "universal", sharp_mode = "face_detect", exp_mode = "whole_frame", keep_mode = "portrait_mode", blank_share = "95" },
+    street = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "whole_frame", keep_mode = "portrait_mode", blank_share = "95" },
+    sport = { rank_mode = "universal", sharp_mode = "motion_aware", exp_mode = "whole_frame", keep_mode = "dynamic_burst", blank_share = "95" },
+    wildlife = { rank_mode = "universal", sharp_mode = "subject_focus", exp_mode = "subject_only", keep_mode = "dynamic_burst", blank_share = "95" },
+    macro = { rank_mode = "relative", sharp_mode = "peak", exp_mode = "whole_frame", keep_mode = "keep_all", blank_share = "95" },
 }
+
+-- Genres whose bursts have their sharpness mode switched by shutter and aperture (the scorer's
+-- burst_sharp_mode: a pan at 1/125 s or slower, shallow DoF at f/4 or wider). Elsewhere a slow
+-- shutter is a tripod or low light and a wide aperture is a night sky, not a technique.
+M.GENRE_READS_EXIF = { sport = true, custom = true }
 
 -- Options only some shoots use, by preset key: the genres that show the option and the
 -- sharpness modes that act on it. A key not listed here is always shown.
@@ -343,7 +351,7 @@ end
 -- Every panel setting a preset stores, in panel order.
 M.PRESET_SCHEMA = {
     { key = "genre", kind = "choice", choices = genre_opts, default = "landscape" },
-    { key = "rank_mode", kind = "choice", choices = rank_opts, default = "universal" },
+    { key = "rank_mode", kind = "choice", choices = rank_opts, default = "relative" },
     { key = "sharp_mode", kind = "choice", choices = sharp_opts, default = "tiles_uniformity" },
     { key = "exp_mode", kind = "choice", choices = exp_opts, default = "strict" },
     { key = "keep_mode", kind = "choice", choices = keep_opts, default = "single_best" },
@@ -364,7 +372,7 @@ M.PRESET_SCHEMA = {
     { key = "penalise_eyes_closed", kind = "bool", default = true },
     { key = "penalise_cut_off", kind = "bool", default = true },
     { key = "penalise_blocked", kind = "bool", default = true },
-    { key = "blank_share", kind = "choice", choices = blank_share_opts, default = "95" },
+    { key = "blank_share", kind = "choice", choices = blank_share_opts, default = "off" },
     { key = "spread_keepers", kind = "bool", default = false },
     { key = "keep_angles", kind = "bool", default = true },
     { key = "motion_look", kind = "bool", default = true },
@@ -435,7 +443,7 @@ M.TAG_TOGGLES = {
     { key = "subject", label = "Subject", kind = "diag", writes = { "Subject|Vehicle|Detected" },
       when = "Subject tracking (SAM) only. Detected: the vehicle detector found the car SAM was pointed at." },
     { key = "technique", label = "Technique", kind = "diag", writes = { "Technique|Panning", "Technique|Shallow DoF", "Technique|Motion Blur", "Technique|Missed Pan", "Technique|Zoom Burst", "Technique|Creative Burst" },
-      when = "The burst's EXIF switched its sharpness mode: panning at 1/125 s or slower, shallow DoF at f/4 or wider. Motorsport mode tags each frame instead: Panning (car sharp, background streaked), Motion Blur (whole frame blurred in one line), Missed Pan (car blurred across the pan), Zoom Burst (streaks run out from the frame centre). Creative Burst: most of the burst is zoom bursts or motion blur at 1/8 s or slower, so none of it is rejected as cut off or far behind." },
+      when = "Sport and custom genres only: the burst's EXIF switched its sharpness mode, panning at 1/125 s or slower, shallow DoF at f/4 or wider. Motorsport mode tags each frame instead: Panning (car sharp, background streaked), Motion Blur (whole frame blurred in one line), Missed Pan (car blurred across the pan), Zoom Burst (streaks run out from the frame centre). Creative Burst: most of the burst is zoom bursts or motion blur at 1/8 s or slower, so none of it is rejected as cut off or far behind." },
     { key = "scored", label = "Scored", kind = "diag", writes = { "Scored|Masked", "Scored|Subject bias" },
       when = "Subject tracking (SAM) only. Masked: the burst was ranked on SAM masks. Subject bias: a shortlisted frame got no mask, so the burst fell back." },
     { key = "why", label = "Why", kind = "diag",
@@ -1291,6 +1299,7 @@ function M.score_images(images, rank_mode, sharp_mode, exp_mode, keep_mode, nk_m
             "--blank-share", tostring((tonumber(settings.blank_share) or 0) / 100),
         }
         if fast_jpeg then argv[#argv + 1] = "--fast-jpeg" end
+        if not M.GENRE_READS_EXIF[settings.genre] then argv[#argv + 1] = "--no-exif-technique" end
         if settings.no_vehicle_leave then argv[#argv + 1] = "--no-vehicle-leave" end
         if settings.spread_keepers then argv[#argv + 1] = "--spread-keepers" end
         if settings.keep_angles then argv[#argv + 1] = "--keep-angles" end
@@ -2265,7 +2274,7 @@ local function install_panel()
     end
 
     local genre_combo = choice_combo("genre", _("Genre"),
-        _("What you are shooting. Picking a genre fills in ranking mode, sharpness, exposure and keepers as a starting point, and hides the options that genre never uses (vehicle options outside sport, eyes closed outside portrait and events). Changing those four afterwards keeps the genre. An option the picked sharpness mode acts on is shown whatever the genre.\ncustom: fills in nothing and shows every option."),
+        _("What you are shooting. Picking a genre fills in ranking mode, sharpness, exposure, keepers and blank frames as a starting point, and hides the options that genre never uses (vehicle options outside sport, eyes closed outside portrait and events). Changing them afterwards keeps the genre. An option the picked sharpness mode acts on is shown whatever the genre.\nOnly sport and custom read a technique from shutter and aperture (a pan at 1/125 s or slower, shallow DoF at f/4 or wider) and switch the burst's sharpness mode for it.\ncustom: fills in nothing and shows every option."),
         { _("landscape"), _("portrait"), _("events"), _("street"), _("sport"), _("wildlife"), _("macro"), _("custom (every option)") })
 
     local rank_combo = choice_combo("rank_mode", _("Ranking Mode"),
@@ -2377,7 +2386,7 @@ local function install_panel()
     end
     option_checks[#option_checks + 1] = new_widget("section_label") { label = _("Blank Frames") }
     option_checks[#option_checks + 1] = choice_combo("blank_share", _("Blank Frames"),
-        _("Rejects a frame when at least this share of it is one flat colour (lens cap, black barrier, blown sky, fog), and tags it Blank and Why|Blank. It is never a keeper, even when the whole burst is blank. A dark frame with lit headlights is not blank.\nDefault: 95%. Pick off to rate blank frames like any other."),
+        _("Rejects a frame when at least this share of it is one flat colour (lens cap, black barrier, blown sky, fog), and tags it Blank and Why|Blank. It is never a keeper, even when the whole burst is blank. A dark frame with lit headlights is not blank.\nDefault: off for landscape (fog, snow and night sky are nearly one colour on purpose), 95% for the other genres. Pick off to rate blank frames like any other."),
         { _("off"), _("99% one colour"), _("97% one colour"), _("95% one colour"), _("90% one colour") })
     local vehicles_label = new_widget("section_label") { label = _("Vehicles") }
     option_checks[#option_checks + 1] = vehicles_label
